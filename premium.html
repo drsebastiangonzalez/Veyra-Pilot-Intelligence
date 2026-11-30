@@ -2,45 +2,120 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://ogdncxrhdnnpphvuhvpf.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="theme-color" content="#05070b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://ogdncxrhdnnpphvuhvpf.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Premium · Veyra</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Poppins:wght@300;400;500;600&display=swap">
   <link rel="stylesheet" href="premium.css">
 </head>
 <body>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <div class="mark"><span class="v">VEYRA</span><span class="sub">Pilot Intelligence</span></div>
+      <span class="mod">A320 · Premium</span>
+    </div>
+  </header>
+
   <main>
-    <header><span class="mark" aria-hidden="true">V</span><div class="brand">VEYRA<span>PILOT INTELLIGENCE</span></div></header>
-    <article>
-      <p class="eyebrow">VEYRA PREMIUM</p>
-      <h1 id="heading" tabindex="-1">A320 Procedures &amp; Operations</h1>
-      <p id="intro">Un solo pago abre los cinco módulos Premium del A320 en la app Veyra, con tu cuenta.</p>
-      <p id="status" role="status" aria-live="polite" hidden></p>
-      <p id="account" class="account" hidden></p>
-      <p id="offer" class="price" hidden><strong id="price"></strong> <span>Pago único</span></p>
-      <ul id="includes" class="includes" aria-label="Qué incluye">
-        <li>Cabina 3D del A320</li>
-        <li>Flow Patterns del A320</li>
-        <li>El ECAM del A320</li>
-        <li>Maniobras del A320</li>
-        <li>Examen del A320</li>
-      </ul>
-      <form id="login-form" hidden>
-        <label for="email">Correo de tu cuenta de Veyra</label>
-        <input id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="nombre@correo.com">
-        <label for="password">Contraseña</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
-        <button id="login-button" type="submit">Continuar</button>
-        <p class="links"><a href="recuperar-app.html">¿Olvidaste tu contraseña?</a></p>
-      </form>
-      <button id="primary" type="button" hidden></button>
-      <button id="secondary" class="secondary" type="button" hidden></button>
-      <p class="help" id="help"></p>
-      <noscript>Activa JavaScript en tu navegador para comprar Premium.</noscript>
-    </article>
-    <footer><p>PRECISION. READINESS. PILOT INTELLIGENCE.</p><a href="privacidad-app.html">Privacidad</a><span aria-hidden="true"> · </span><a href="terminos-app.html">Términos</a></footer>
+    <section class="hero">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="wrap hero-in">
+        <div class="hero-copy">
+          <p class="eyebrow">Veyra Premium · Airbus A320</p>
+          <h1 id="heading" tabindex="-1"><span id="title">A320 Procedures</span><em id="accent"> &amp; Operations</em></h1>
+          <p id="intro" class="lede">Un solo pago abre los cinco módulos Premium del A320 en la app Veyra, con tu cuenta.</p>
+          <p id="account" class="account" hidden></p>
+          <p id="offer" class="price" hidden><strong id="price"></strong> <span>Pago único</span></p>
+          <noscript>Activa JavaScript en tu navegador para comprar Premium.</noscript>
+        </div>
+
+        <div id="panel" class="panel" hidden>
+          <p id="status" role="status" aria-live="polite" hidden></p>
+          <form id="login-form" hidden>
+            <p class="eyebrow">Entra con tu cuenta Veyra</p>
+            <label for="email">Correo de tu cuenta de Veyra</label>
+            <input id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="nombre@correo.com">
+            <label for="password">Contraseña</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+            <button id="login-button" type="submit">Continuar</button>
+            <p class="links"><a href="recuperar-app.html">¿Olvidaste tu contraseña?</a></p>
+          </form>
+          <button id="primary" type="button" hidden></button>
+          <button id="secondary" class="secondary" type="button" hidden></button>
+          <p class="help" id="help" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="includes" class="includes" aria-labelledby="includes-title">
+      <div class="wrap">
+        <div class="sect-head">
+          <div>
+            <p class="eyebrow">Qué incluye</p>
+            <h2 id="includes-title">Cinco módulos, <em>una sola cuenta</em></h2>
+          </div>
+          <ul class="stats">
+            <li class="stat"><span class="n">05</span><span class="l">Módulos</span></li>
+            <li class="stat"><span class="n">435</span><span class="l">Ítems de flujo</span></li>
+            <li class="stat"><span class="n">100</span><span class="l">Preguntas de examen</span></li>
+          </ul>
+        </div>
+
+        <ul class="modules">
+          <li class="module big">
+            <div class="visual v-cockpit" role="img" aria-label="Cabina en negro con contornos dorados"><span class="cap">Overhead · Panel · Pedestal</span></div>
+            <div class="m-body">
+              <div class="m-top"><span class="m-k">Módulo 01</span><span class="m-st">Interactiva</span></div>
+              <h3>Cabina 3D del A320</h3>
+              <p>Toda la cabina con mandos que responden. Adentro, los flujos hechos sobre los mandos, la carga del FMS Bogotá → Cali y un ENG 1 FIRE del ECAM.</p>
+            </div>
+          </li>
+          <li class="module big">
+            <div class="visual v-flows" role="img" aria-label="Paneles de cabina unidos por una línea de luz dorada"><span class="cap">Secuencia · Coordinación · Práctica</span></div>
+            <div class="m-body">
+              <div class="m-top"><span class="m-k">Módulo 02</span><span class="m-st">435 ítems</span></div>
+              <h3>Flow Patterns del A320</h3>
+              <p>Los flujos sobre el esquema del panel, ordenados por fase de vuelo, con guías, modo práctica y tu avance.</p>
+            </div>
+          </li>
+          <li class="module">
+            <div class="visual v-ecam" role="img" aria-label="Unidad de pantallas del ECAM con la E/WD y la página HYD"><span class="cap">E/WD · SD</span></div>
+            <div class="m-body">
+              <div class="m-top"><span class="m-k">Módulo 03</span><span class="m-st">PF / PM</span></div>
+              <h3>El ECAM del A320</h3>
+              <p>Las dos pantallas, sus colores y niveles de alerta, el método PF/PM y práctica.</p>
+            </div>
+          </li>
+          <li class="module">
+            <div class="visual v-maniobras" role="img" aria-label="Aproximación de noche y go-around en la altura de decisión, con ascenso en el eje de la pista"><span class="cap">PF · PM · Callouts · FMA</span></div>
+            <div class="m-body">
+              <div class="m-top"><span class="m-k">Módulo 04</span><span class="m-st">4 maniobras</span></div>
+              <h3>Maniobras del A320</h3>
+              <p>Falla de motor después de V1, go-around, windshear y TCAS RA, con reparto PF/PM, callouts y FMA.</p>
+            </div>
+          </li>
+          <li class="module">
+            <div class="visual v-examen" role="img" aria-label="Tableta con una pregunta del examen, el resultado y el avance por área"><span class="cap">40 · 100 preguntas</span></div>
+            <div class="m-body">
+              <div class="m-top"><span class="m-k">Módulo 05</span><span class="m-st">Por área</span></div>
+              <h3>Examen del A320</h3>
+              <p>Exámenes de 40 y 100 preguntas tipo habilitación, con tu resultado por área.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
   </main>
+
+  <footer class="wrap foot">
+    <p>Precision. Readiness. Pilot Intelligence.</p>
+    <nav><a href="privacidad-app.html">Privacidad</a><span aria-hidden="true"> · </span><a href="terminos-app.html">Términos</a></nav>
+  </footer>
   <script src="premium.js"></script>
 </body>
 </html>
