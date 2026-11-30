@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://ogdncxrhdnnpphvuhvpf.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Premium · Veyra</title>
+  <link rel="stylesheet" href="premium.css">
+</head>
+<body>
+  <main>
+    <header><span class="mark" aria-hidden="true">V</span><div class="brand">VEYRA<span>PILOT INTELLIGENCE</span></div></header>
+    <article>
+      <p class="eyebrow">VEYRA PREMIUM</p>
+      <h1 id="heading" tabindex="-1">A320 Procedures &amp; Operations</h1>
+      <p id="intro">Un solo pago abre los cinco módulos Premium del A320 en la app Veyra, con tu cuenta.</p>
+      <p id="status" role="status" aria-live="polite" hidden></p>
+      <p id="account" class="account" hidden></p>
+      <p id="offer" class="price" hidden><strong id="price"></strong> <span>Pago único</span></p>
+      <ul id="includes" class="includes" aria-label="Qué incluye">
+        <li>Cabina 3D del A320</li>
+        <li>Flow Patterns del A320</li>
+        <li>El ECAM del A320</li>
+        <li>Maniobras del A320</li>
+        <li>Examen del A320</li>
+      </ul>
+      <form id="login-form" hidden>
+        <label for="email">Correo de tu cuenta de Veyra</label>
+        <input id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="nombre@correo.com">
+        <label for="password">Contraseña</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+        <button id="login-button" type="submit">Continuar</button>
+        <p class="links"><a href="recuperar-app.html">¿Olvidaste tu contraseña?</a></p>
+      </form>
+      <button id="primary" type="button" hidden></button>
+      <button id="secondary" class="secondary" type="button" hidden></button>
+      <p class="help" id="help"></p>
+      <noscript>Activa JavaScript en tu navegador para comprar Premium.</noscript>
+    </article>
+    <footer><p>PRECISION. READINESS. PILOT INTELLIGENCE.</p><a href="privacidad-app.html">Privacidad</a><span aria-hidden="true"> · </span><a href="terminos-app.html">Términos</a></footer>
+  </main>
+  <script src="premium.js"></script>
+</body>
+</html>
