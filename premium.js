@@ -31,17 +31,17 @@
 
   const PAGO = 'El pago se hace en Wompi, con tarjeta débito o crédito, PSE o Nequi. Veyra no ve ni guarda los datos de tu tarjeta.';
   const SCREENS = {
-    login: { title: 'A320 Procedures & Operations', intro: 'Un solo pago abre los cinco módulos Premium del A320 en la app Veyra, con tu cuenta.', offer: true, includes: true, form: true,
+    login: { title: 'A320 Procedures & Operations', accent: '& Operations', intro: 'Un solo pago abre los cinco módulos Premium del A320 en la app Veyra, con tu cuenta.', offer: true, includes: true, form: true,
       help: PAGO + ' ¿No tienes cuenta? Créala gratis en la app Veyra. Si entras a la app con Apple o Google, crea una contraseña con «¿Olvidaste tu contraseña?».' },
-    offer: { title: 'Activa Premium en tu cuenta', intro: 'Cuando el pago se apruebe, esta cuenta queda con Premium en la app Veyra.', account: true, offer: true, includes: true,
+    offer: { title: 'Activa Premium en tu cuenta', accent: 'en tu cuenta', intro: 'Cuando el pago se apruebe, esta cuenta queda con Premium en la app Veyra.', account: true, offer: true, includes: true,
       primary: 'Pagar con Wompi', secondary: 'Usar otra cuenta', help: PAGO + ' Las cuentas de instructor y de empresa ya abren estos módulos sin pagar.' },
-    premium: { title: 'Tu cuenta ya tiene Premium', intro: 'Abre la app Veyra con esta cuenta: los cinco módulos del A320 ya están abiertos.', account: true, includes: true,
+    premium: { title: 'Tu cuenta ya tiene Premium', accent: 'Premium', intro: 'Abre la app Veyra con esta cuenta: los cinco módulos del A320 ya están abiertos.', account: true, includes: true,
       secondary: 'Usar otra cuenta', help: 'No tienes que pagar de nuevo.' },
     progress: { title: 'Tienes un pago en proceso', intro: 'Empezaste un pago hace poco y el banco todavía no lo confirma. Si lo terminaste, espera la confirmación antes de pagar otra vez.', account: true,
       primary: 'Revisar de nuevo', secondary: 'Pagar de todas formas', help: 'Cuando el pago se apruebe, tu cuenta queda con Premium sin que hagas nada más.' },
     unavailable: { title: 'Todavía no está disponible', intro: 'La compra de Premium por la web aún no está activa. Vuelve a intentarlo más adelante.', includes: true, help: '' },
     checking: { title: 'Confirmando tu pago…', intro: 'Estamos consultando el resultado con Wompi. No cierres esta página.', help: '' },
-    approved: { title: 'Pago aprobado', intro: 'Tu cuenta ya tiene Premium. Abre la app Veyra con tu cuenta: los cinco módulos del A320 ya están abiertos.', includes: true,
+    approved: { title: 'Pago aprobado', accent: 'aprobado', intro: 'Tu cuenta ya tiene Premium. Abre la app Veyra con tu cuenta: los cinco módulos del A320 ya están abiertos.', includes: true,
       help: 'Wompi envía el comprobante al correo que escribiste al pagar. Ya puedes cerrar esta página.' },
     pending: { title: 'Tu pago está en proceso', intro: 'El banco todavía no confirma el pago. Esta página lo revisa sola durante un minuto.',
       primary: 'Revisar ahora', help: 'Puedes cerrar esta página: cuando el pago se apruebe, tu cuenta queda con Premium sin que hagas nada más.' },
@@ -50,10 +50,15 @@
     unconfirmed: { title: 'No pudimos confirmar tu pago desde aquí', intro: 'Si el pago fue aprobado, tu cuenta queda con Premium en unos minutos. Entra con tu cuenta para comprobarlo.', primary: 'Entrar con mi cuenta', help: '' }
   };
 
+  // El recuadro de la derecha (o de abajo, en pantallas angostas) solo se ve si tiene algo que mostrar.
+  function refreshPanel() {
+    $('panel').hidden = [$('status'), loginForm, primary, secondary, $('help')].every(item => item.hidden);
+  }
   function status(message, error = false) {
     $('status').textContent = message;
     $('status').dataset.error = String(error);
     $('status').hidden = !message;
+    refreshPanel();
   }
   function money(cents) {
     const pesos = cents / 100;
@@ -67,7 +72,11 @@
   function show(name, focus = true) {
     const screen = SCREENS[name];
     mode = name;
-    $('heading').textContent = screen.title;
+    // El título va en dos tonos: la última parte (accent), en dorado y cursiva. El texto completo no cambia.
+    const accent = screen.accent && screen.title.endsWith(screen.accent) ? screen.accent : '';
+    $('title').textContent = accent ? screen.title.slice(0, -accent.length).trimEnd() : screen.title;
+    $('accent').textContent = accent ? ' ' + accent : '';
+    $('accent').hidden = !accent;
     $('intro').textContent = screen.intro;
     $('account').textContent = screen.account && email ? 'Cuenta: ' + email : '';
     $('account').hidden = !(screen.account && email);
@@ -81,6 +90,7 @@
     secondary.hidden = !screen.secondary;
     $('help').textContent = screen.help;
     $('help').hidden = !screen.help;
+    refreshPanel();
     if (focus) $('heading').focus();
   }
   // Mientras hay una consulta en curso los botones quedan quietos; al terminar vuelven al texto de la pantalla.
