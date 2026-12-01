@@ -13,7 +13,8 @@
   const secondary = $('secondary');
   let token = '';        // la sesión vive solo en la memoria de esta página
   let email = '';
-  let offer = null;      // { amount } en centavos, o null
+  let offer = null;      // { amount (centavos), months }, o null
+  let access = null;     // el Premium de la cuenta: { active, canBuy, source, expires, renewFrom, expired }
   let mode = '';
   let busy = false;
   let polls = 0;
@@ -29,26 +30,59 @@
     return result;
   })();
 
+  // Pago anual: cada pago aprobado da los meses de la oferta (12). No se cobra solo: se vuelve a pagar, y desde un mes
+  // antes de vencer se puede renovar sin perder días (los meses nuevos empiezan cuando vencen los que tiene).
   const PAGO = 'El pago se hace en Wompi, con tarjeta débito o crédito, PSE o Nequi. Veyra no ve ni guarda los datos de tu tarjeta.';
+  const months = () => (offer && offer.months) || 12;
   const SCREENS = {
-    login: { title: 'A320 Procedures & Operations', accent: '& Operations', intro: 'Un solo pago abre los cinco módulos Premium del A320 en la app Veyra, con tu cuenta.', offer: true, includes: true, form: true,
+    login: { title: 'A320 Procedures & Operations', accent: '& Operations', intro: 'Un pago al año abre los cinco módulos Premium del A320 en la app Veyra, con tu cuenta.', offer: true, includes: true, form: true,
       help: PAGO + ' ¿No tienes cuenta? Créala gratis en la app Veyra. Si entras a la app con Apple o Google, crea una contraseña con «¿Olvidaste tu contraseña?».' },
-    offer: { title: 'Activa Premium en tu cuenta', accent: 'en tu cuenta', intro: 'Cuando el pago se apruebe, esta cuenta queda con Premium en la app Veyra.', account: true, offer: true, includes: true,
-      primary: 'Pagar con Wompi', secondary: 'Usar otra cuenta', help: PAGO + ' Las cuentas de instructor y de empresa ya abren estos módulos sin pagar.' },
+    offer: { title: 'Activa Premium en tu cuenta', accent: 'en tu cuenta', intro: () => `Cuando el pago se apruebe, esta cuenta queda con Premium en la app Veyra durante ${months()} meses.`, account: true, offer: true, includes: true,
+      primary: 'Pagar con Wompi', secondary: 'Usar otra cuenta',
+      help: PAGO + ' No se cobra solo: un mes antes de que venza, aquí mismo puedes renovarlo sin perder días. Las cuentas de instructor y de empresa ya abren estos módulos sin pagar.' },
+    renew: { title: 'Renueva tu Premium', accent: 'tu Premium', account: true, offer: true, includes: true, primary: 'Renovar con Wompi', secondary: 'Usar otra cuenta',
+      intro: () => access && access.active
+        ? `Tu Premium vence el ${day(access.expires)}. Si renuevas ahora, los ${months()} meses nuevos empiezan ese día: no pierdes ningún día.`
+        : `Tu Premium venció el ${day(access && access.expired)}. Cuando el pago se apruebe, vuelves a tener Premium durante ${months()} meses desde hoy.`,
+      help: PAGO + ' No se cobra solo: cada renovación la haces tú.' },
     premium: { title: 'Tu cuenta ya tiene Premium', accent: 'Premium', intro: 'Abre la app Veyra con esta cuenta: los cinco módulos del A320 ya están abiertos.', account: true, includes: true,
-      secondary: 'Usar otra cuenta', help: 'No tienes que pagar de nuevo.' },
+      secondary: 'Usar otra cuenta', help: () => premiumNote() },
     progress: { title: 'Tienes un pago en proceso', intro: 'Empezaste un pago hace poco y el banco todavía no lo confirma. Si lo terminaste, espera la confirmación antes de pagar otra vez.', account: true,
       primary: 'Revisar de nuevo', secondary: 'Pagar de todas formas', help: 'Cuando el pago se apruebe, tu cuenta queda con Premium sin que hagas nada más.' },
     unavailable: { title: 'Todavía no está disponible', intro: 'La compra de Premium por la web aún no está activa. Vuelve a intentarlo más adelante.', includes: true, help: '' },
     checking: { title: 'Confirmando tu pago…', intro: 'Estamos consultando el resultado con Wompi. No cierres esta página.', help: '' },
-    approved: { title: 'Pago aprobado', accent: 'aprobado', intro: 'Tu cuenta ya tiene Premium. Abre la app Veyra con tu cuenta: los cinco módulos del A320 ya están abiertos.', includes: true,
+    approved: { title: 'Pago aprobado', accent: 'aprobado', intro: () => `Se sumaron ${months()} meses de Premium a tu cuenta. Abre la app Veyra con tu cuenta: los cinco módulos del A320 ya están abiertos.`, includes: true,
       help: 'Wompi envía el comprobante al correo que escribiste al pagar. Ya puedes cerrar esta página.' },
     pending: { title: 'Tu pago está en proceso', intro: 'El banco todavía no confirma el pago. Esta página lo revisa sola durante un minuto.',
       primary: 'Revisar ahora', help: 'Puedes cerrar esta página: cuando el pago se apruebe, tu cuenta queda con Premium sin que hagas nada más.' },
     declined: { title: 'El pago no se aprobó', intro: 'Tu banco o el medio de pago no aprobó la transacción. Puedes intentarlo de nuevo, con el mismo medio o con otro.', primary: 'Intentar de nuevo', help: '' },
-    voided: { title: 'El pago fue anulado', intro: 'Este pago se anuló y no dejó Premium en la cuenta. Si quieres, puedes pagar de nuevo.', primary: 'Volver a empezar', help: '' },
+    voided: { title: 'El pago fue anulado', intro: 'Este pago se anuló y no sumó meses de Premium a la cuenta. Si quieres, puedes pagar de nuevo.', primary: 'Volver a empezar', help: '' },
     unconfirmed: { title: 'No pudimos confirmar tu pago desde aquí', intro: 'Si el pago fue aprobado, tu cuenta queda con Premium en unos minutos. Entra con tu cuenta para comprobarlo.', primary: 'Entrar con mi cuenta', help: '' }
   };
+
+  // Fechas como «30 de noviembre de 2027», en la hora de Colombia.
+  function day(date) {
+    if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Bogota' }).format(date);
+    } catch {
+      return date.toISOString().slice(0, 10);
+    }
+  }
+  const when = value => {
+    if (typeof value !== 'string') return null;
+    const time = Date.parse(value);
+    return Number.isFinite(time) ? new Date(time) : null;
+  };
+  // Hasta cuándo tiene Premium la cuenta y cuándo podrá renovarlo.
+  function premiumNote() {
+    if (!access || !access.active) return 'No tienes que pagar de nuevo.';
+    if (!access.expires) return 'Tu Premium no tiene fecha de vencimiento. No tienes que pagar.';
+    if (access.source === 'web' && access.renewFrom) {
+      return `Tu Premium va hasta el ${day(access.expires)}. Desde el ${day(access.renewFrom)} puedes renovarlo aquí, sin perder días.`;
+    }
+    return `Tu Premium va hasta el ${day(access.expires)}.`;
+  }
 
   // El recuadro de la derecha (o de abajo, en pantallas angostas) solo se ve si tiene algo que mostrar.
   function refreshPanel() {
@@ -77,10 +111,12 @@
     $('title').textContent = accent ? screen.title.slice(0, -accent.length).trimEnd() : screen.title;
     $('accent').textContent = accent ? ' ' + accent : '';
     $('accent').hidden = !accent;
-    $('intro').textContent = screen.intro;
+    const text = value => typeof value === 'function' ? value() : (value || '');
+    $('intro').textContent = text(screen.intro);
     $('account').textContent = screen.account && email ? 'Cuenta: ' + email : '';
     $('account').hidden = !(screen.account && email);
     $('price').textContent = offer ? money(offer.amount) : '';
+    $('period').textContent = months() === 12 ? 'Pago anual · 12 meses' : `Pago por ${months()} meses`;
     $('offer').hidden = !(screen.offer && offer);
     $('includes').hidden = !screen.includes;
     loginForm.hidden = !screen.form;
@@ -88,8 +124,9 @@
     primary.hidden = !screen.primary;
     secondary.textContent = screen.secondary || '';
     secondary.hidden = !screen.secondary;
-    $('help').textContent = screen.help;
-    $('help').hidden = !screen.help;
+    const help = text(screen.help);
+    $('help').textContent = help;
+    $('help').hidden = !help;
     refreshPanel();
     if (focus) $('heading').focus();
   }
@@ -126,7 +163,8 @@
       const data = result.data;
       if (data === null) { offer = null; return 'none'; }
       if (typeof data !== 'object' || !Number.isSafeInteger(data.amount_in_cents) || data.amount_in_cents <= 0 || data.currency !== 'COP') { offer = null; return 'failed'; }
-      offer = { amount: data.amount_in_cents };
+      const period = Number.isSafeInteger(data.period_months) && data.period_months >= 1 && data.period_months <= 36 ? data.period_months : 12;
+      offer = { amount: data.amount_in_cents, months: period };
       return 'ok';
     } catch {
       return 'failed';
@@ -158,15 +196,36 @@
     if (old) void api('/auth/v1/logout?scope=local', { auth: old }).catch(() => {});
   }
 
-  // Con la sesión abierta: ¿ya tiene Premium?, ¿hay venta?
+  // El Premium de la cuenta, según el servidor: si lo tiene, hasta cuándo y si ya puede pagar (comprar o renovar).
+  // Devuelve 'ok' o 'expired' (la sesión venció). Si la respuesta no se entiende, lanza un error.
+  async function loadAccess() {
+    const result = await api('/rest/v1/rpc/veyra_premium_my_access', { auth: token });
+    if (result.status === 401 || result.status === 403) return 'expired';
+    const data = result.data;
+    if (!result.ok || data === null || typeof data !== 'object' || typeof data.active !== 'boolean' || typeof data.can_buy !== 'boolean') throw new Error('access');
+    access = {
+      active: data.active, canBuy: data.can_buy, source: word(data, 'source'),
+      expires: when(data.expires_at), renewFrom: when(data.renew_from), expired: when(data.expired_at)
+    };
+    return 'ok';
+  }
+  // Con la sesión abierta: ¿ya tiene Premium?, ¿puede renovar?, ¿hay venta?
   async function afterLogin() {
-    const result = await api('/rest/v1/rpc/veyra_premium_status', { auth: token });
-    if (result.status === 401 || result.status === 403) { expired(); return; }
-    if (!result.ok || typeof result.data !== 'boolean') throw new Error('status');
-    if (result.data) { show('premium'); return; }
+    if (await loadAccess() === 'expired') { expired(); return; }
+    if (!access.canBuy) { show('premium'); return; }
     const loaded = offer ? 'ok' : await loadOffer();
     if (loaded === 'failed') throw new Error('offer');
-    show(loaded === 'ok' ? 'offer' : 'unavailable');
+    if (loaded !== 'ok') { show('unavailable'); return; }
+    show(access.active || access.expired ? 'renew' : 'offer');
+  }
+  // El servidor dijo que la cuenta ya tiene Premium: se muestra con su fecha.
+  async function showPremium() {
+    try {
+      if (await loadAccess() === 'expired') { expired(); return; }
+    } catch {
+      access = null;
+    }
+    show('premium');
   }
   loginForm.addEventListener('submit', async event => {
     event.preventDefault();
@@ -208,7 +267,7 @@
       const state = word(result.data, 'status');
       const url = word(result.data, 'url');
       if (state === 'created' && url.startsWith(CHECKOUT)) { leaving = true; token = ''; location.assign(url); return; }
-      if (state === 'already_premium') show('premium');
+      if (state === 'already_premium') await showPremium();
       else if (state === 'payment_in_progress') show('progress');
       else if (state === 'offer_unavailable' || state === 'not_configured') show('unavailable');
       else if (state === 'too_many') status('Abriste varios pagos en la última hora. Espera un rato y vuelve a intentarlo.', true);
@@ -227,13 +286,13 @@
     working(true, primary, 'Revisando…');
     status('');
     try {
-      const result = await api('/rest/v1/rpc/veyra_premium_status', { auth: token });
-      if (result.status === 401 || result.status === 403) expired();
-      else if (result.ok && result.data === true) show('premium');
-      else if (result.ok && result.data === false) status('El pago todavía no aparece aprobado.');
-      else status('No pudimos revisar. Vuelve a intentarlo en un momento.', true);
-    } catch {
-      status('No pudimos conectar. Comprueba tu conexión y vuelve a intentarlo.', true);
+      // Aprobado = ya tiene Premium y no le toca pagar (en una renovación, el vencimiento se corrió un año).
+      if (await loadAccess() === 'expired') expired();
+      else if (access.active && !access.canBuy) show('premium');
+      else status('El pago todavía no aparece aprobado.');
+    } catch (error) {
+      if (error instanceof Error && error.message === 'access') status('No pudimos revisar. Vuelve a intentarlo en un momento.', true);
+      else status('No pudimos conectar. Comprueba tu conexión y vuelve a intentarlo.', true);
     } finally {
       working(false);
     }
@@ -277,14 +336,14 @@
   }
 
   primary.addEventListener('click', () => {
-    if (mode === 'offer') void pay(false);
+    if (mode === 'offer' || mode === 'renew') void pay(false);
     else if (mode === 'progress') void recheck();
     else if (mode === 'pending') void verify(true);
     else if (mode === 'declined' || mode === 'voided' || mode === 'unconfirmed') restart();
   });
   secondary.addEventListener('click', () => {
     if (busy) return;
-    if (mode === 'offer' || mode === 'premium') signOut();
+    if (mode === 'offer' || mode === 'renew' || mode === 'premium') signOut();
     else if (mode === 'progress') void pay(true);
   });
 
