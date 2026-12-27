@@ -1339,6 +1339,12 @@ linear-gradient(145deg,#07111f,#0d2233)}
    columnas (pantallas anchas) va a todo lo ancho, como las herramientas, para no dejar huecos */
 #training .cirrusVideoCard .trainingCardImg img{object-position:center 45%!important}
 @media(min-width:1251px){#training .cirrusVideoCard{grid-column:1/-1;grid-template-columns:minmax(330px,.95fr) minmax(0,1.05fr)!important}#training .cirrusVideoCard .trainingCardImg{height:auto!important;min-height:300px!important}}
+/* Boeing 787 en 3D (27 dic 2026), gratis, después del Cirrus: desde dos columnas va a todo lo ancho (con dos, el Cirrus ya
+   llena la fila de PBN Path; con tres, va como el Cirrus). La foto se corre a la izquierda para que no se pierda el morro, y
+   va sin la sombra de abajo de las demás fotos: ya es negra y con ella se perdía el reflejo del avión */
+#training .b787Card .trainingCardImg img{object-position:30% 42%!important}
+#training .b787Card .trainingCardImg:after{display:none}
+@media(min-width:901px){#training .b787Card{grid-column:1/-1;grid-template-columns:minmax(330px,.95fr) minmax(0,1.05fr)!important}#training .b787Card .trainingCardImg{height:auto!important;min-height:300px!important}}
 #training .abbrToolVisual{height:auto!important;min-height:330px!important;background:radial-gradient(circle at 76% 22%,rgba(214,173,85,.16),transparent 25%),linear-gradient(145deg,#07101b,#03070d);display:flex;align-items:center;justify-content:center;padding:35px;overflow:hidden}
 #training .abbrToolVisual:after{background:linear-gradient(180deg,transparent 35%,rgba(3,7,13,.65))}
 .abbrVisualPanel{position:relative;z-index:1;width:min(100%,520px);border:1px solid rgba(214,173,85,.38);border-radius:20px;background:rgba(255,255,255,.035);padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
@@ -2380,6 +2386,16 @@ linear-gradient(145deg,#07111f,#0d2233)}
           <p class="trainingMeta">La cabina, las pantallas del Perspective+ y las maniobras, explicadas con voz en tres videos.</p>
           <span class="trainingBadge">3 videos</span><span class="trainingBadge">Perspective+</span><span class="trainingBadge">Voz en español</span>
           <div style="margin-top:20px"><button class="trainingBtnGold" onclick="location.href='cirrus-sr20.html'">Ver los videos</button></div>
+        </div>
+      </article>
+
+      <article class="trainingCard ifrTrainingCard b787Card">
+        <div class="trainingCardImg"><img src="avion-3d-787.jpg" alt="El Boeing 787 de Veyra, negro con la V dorada en la deriva y en el motor, sobre fondo negro con luz dorada" loading="lazy"></div>
+        <div class="trainingCardBody">
+          <h3>Boeing 787 <span>Avión 3D</span></h3>
+          <p class="trainingMeta">El 787-8 de Veyra en 3D, gratis: mueve flaps, spoilers, tren y mandos de vuelo, arranca los Trent 1000, enciende las luces y vuela la aproximación a El Dorado.</p>
+          <span class="trainingBadge">Gratis</span><span class="trainingBadge">Interactivo</span><span class="trainingBadge">787-8</span>
+          <div style="margin-top:20px"><button class="trainingBtnGold" onclick="location.href='avion-3d-787.html'">Entrar al 787</button></div>
         </div>
       </article>
 
