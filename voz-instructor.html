@@ -57,8 +57,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .error{margin-top:20px;padding:16px 18px;border:1px solid var(--bad);border-radius:var(--r);background:rgba(238,154,134,.06)}
 .error h2{font-size:19px}
 .error p{margin-top:6px;font-size:15px;color:var(--soft)}
-/* el orbe: NEXUS NOVA V4. Su lienzo se desvanece hacia los bordes para que las llamaradas no se corten en seco */
-.orbe{position:relative;z-index:0;height:var(--orbe,200px);pointer-events:none;-webkit-mask-image:radial-gradient(ellipse closest-side,#000 64%,transparent 100%);mask-image:radial-gradient(ellipse closest-side,#000 64%,transparent 100%)}
+/* el orbe: NEXUS NOVA V4. Su lienzo se desvanece hacia los bordes para que las llamaradas no se corten en seco; el centro
+   opaco llega al 75 % para que el orbe quepa entero cuando crece al hablar */
+.orbe{position:relative;z-index:0;height:var(--orbe,200px);pointer-events:none;-webkit-mask-image:radial-gradient(ellipse closest-side,#000 75%,transparent 100%);mask-image:radial-gradient(ellipse closest-side,#000 75%,transparent 100%)}
 .orbe canvas{display:block;width:100%;height:100%}
 .portada .orbe{--orbe:clamp(150px,26vh,230px);margin:-12px 0 -10px}
 .modo{position:relative;z-index:1;font:500 11px/1.45 var(--sans);letter-spacing:5px;padding-left:5px;text-align:center;color:var(--estado,var(--acc))}
@@ -158,7 +159,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 // Página privada de prueba de la práctica de voz. La llamada es real: la abre el SDK de ElevenLabs que se carga arriba, con el
 // identificador del instructor que llega después del «#» del enlace. Este archivo no lleva ese identificador ni ninguna clave.
 // No toca el servidor de Veyra: no pide cuenta ni descuenta minutos.
-const PAGINA = 'prueba 2 · 27 dic 2026', SDKV = '1.45.0';
+const PAGINA = 'prueba 3 · 27 dic 2026', SDKV = '1.45.0';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const vista = $('#vista'), vivo = $('#vivo');
@@ -175,9 +176,11 @@ function leeId() {                       // el identificador del instructor: lo 
 // Es el diseño del fundador (archivo VEYRA_NEXUS_NOVA_V4.html, 27 dic 2026). Su código va aquí tal cual: los mismos puntos, aristas,
 // llamaradas, colores, estados y valores. Solo cambia: a) se dibuja en el lienzo que la página le pase (monta), no en uno fijo;
 // b) el encuadre (GEO: centro y tamaño del orbe dentro del lienzo); c) el rótulo del estado lo pone la página (alCambiar);
-// d) con «reducir movimiento» pinta un cuadro fijo; e) se detiene solo cuando su lienzo ya no está en la página.
+// d) con «reducir movimiento» pinta un cuadro fijo; e) se detiene solo cuando su lienzo ya no está en la página;
+// f) pedido del fundador (27 dic): cuando el instructor habla, el orbe crece y late con su voz. La página le pasa el nivel de la voz
+// (voz) y el radio se multiplica por 1 + GEO.pulso × nivel. Sin voz, el nivel es 0 y el orbe se dibuja igual que el original.
 const NEXUS=(()=>{
-let c=null,g=null,corre=false,avisa=null;const GEO={cy:.5,rw:.29,rh:.3},FIJO={t:3.2,rot:.8};
+let c=null,g=null,corre=false,avisa=null,fuente=null,pulso=0;const GEO={cy:.5,rw:.29,rh:.3,pulso:.22},FIJO={t:3.2,rot:.8};
 const defaults={gold:5,density:90,brightness:100,deform:74,flare:94,length:85};let settings={...defaults},mode='idle',t=0,rot=0,last=0,hue=235,e=.3,warm=1;
 const states={idle:[43,.3,'EN ESPERA','#D4AF67'],listen:[215,.65,'ESCUCHANDO','#268CFF'],think:[270,1,'PROCESANDO','#9365FF'],speak:[238,.95,'HABLANDO','#777CFF']};
 function setState(key){if(!Object.hasOwn(states,key))return;mode=key;if(avisa)avisa(key,states[key]);if(QUIETO)frame(0)}
@@ -188,7 +191,8 @@ const loops=Array.from({length:9},(_,i)=>({a:i*2.399963,b:.4+Math.random()*2.3,p
 function frame(now){if(!c||!c.isConnected){corre=false;last=0;return}let dt=last?Math.min(.05,(now-last)/1000):.016;last=now;let w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.fillStyle='#030509';g.fillRect(0,0,w,h);
 let {gold,density,brightness,deform,flare,length}=settings,st=states[mode],den=density/100,df=deform/100,fl=flare/100,br=brightness/100,gd=gold/100,kf=1-Math.exp(-dt*2.2);
 if(QUIETO){warm=mode==='idle'?1:gd;hue=mode==='idle'?235:st[0];e=st[1];t=FIJO.t;rot=FIJO.rot}else{warm+=((mode==='idle'?1:gd)-warm)*kf;hue+=((mode==='idle'?235:st[0])-hue)*kf;e+=(st[1]-e)*kf;t+=dt;rot+=dt*(.45+e*.24)}
-let cx=w/2,cy=h*GEO.cy,R=Math.min(w*GEO.rw,h*GEO.rh);
+let nv=fuente&&!QUIETO?Math.max(0,Math.min(1,+fuente(now)||0)):0;pulso+=(nv-pulso)*(1-Math.exp(-dt*(nv>pulso?16:6)));if(pulso<.0005)pulso=0;
+let cx=w/2,cy=h*GEO.cy,R=Math.min(w*GEO.rw,h*GEO.rh)*(1+GEO.pulso*pulso);
 function rgb(h,s,l){s/=100;l/=100;let a=s*Math.min(l,1-l);return [0,8,4].map(n=>{let k=(n+h/30)%12;return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))})}
 function paint(i,l,alpha,s=95){let v=((i*.618033)%1),mix=warm>=.999?1:warm<=.001?0:Math.max(0,Math.min(1,(warm-v)*8+.5));let a=rgb(43,s*.83,l),b=rgb(Math.max(205,Math.min(282,hue+25*Math.sin(i*1.73))),s,l);return `rgba(${a.map((x,j)=>Math.round(x*mix+b[j]*(1-mix))).join(',')},${alpha})`}
 function glow(x,y,r,i,alpha){let q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,paint(i,75,alpha));q.addColorStop(.3,paint(i,45,alpha*.5));q.addColorStop(1,'transparent');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
@@ -199,7 +203,7 @@ for(let ed of edges){if(ed.rank>3+den*12)continue;let a=q[ed.i],b=q[ed.j],depth=
 for(let p of sorted){let v=.5+.5*Math.sin(pts[p.i].b+t*3.8),hot=Math.pow(v,6),depth=Math.max(0,Math.min(1,(p.z+1)/2));g.fillStyle=paint(p.i,50+v*35,(.3+v*.6)*(.5+depth*.5));g.beginPath();g.arc(p.x,p.y,(.55+br*.7+hot*.9)*p.k,0,Math.PI*2);g.fill();if(p.i%37===0)glow(p.x,p.y,8+hot*9,p.i,.3+hot*.4)}
 for(let f of loops){let phase=(t/f.duration+f.phase)%1,amp=Math.pow(Math.sin(phase*Math.PI),2)*fl*(.55+e*.6);if(amp<.04)continue;let A=[Math.sin(f.b)*Math.cos(f.a),Math.cos(f.b),Math.sin(f.b)*Math.sin(f.a)],U=[Math.cos(f.b)*Math.cos(f.a),-Math.sin(f.b),Math.cos(f.b)*Math.sin(f.a)],V=[-Math.sin(f.a),0,Math.cos(f.a)],B=U.map((v,i)=>v*Math.cos(f.angle)+V[i]*Math.sin(f.angle));let span=.35+length/100*2.65,path=[];for(let j=0;j<=140;j++){let u=j/140,theta=(u-.5)*span,r=.94+Math.sin(u*Math.PI)*f.height*amp;let v=A.map((a,i)=>a*Math.cos(theta)+B[i]*Math.sin(theta));path.push(project(v[0],v[1],v[2],r))}for(let k=0;k<7;k++){let idx=k+Math.floor(f.a*100);g.beginPath();path.forEach((p,j)=>{let u=j/140,s=Math.sin(u*Math.PI)*Math.sin(k*2+u*12+t*3)*amp*6;j?g.lineTo(p.x+s,p.y+s*.7):g.moveTo(p.x+s,p.y+s*.7)});g.strokeStyle=paint(idx,k===6?94:55+k*5,amp*(k===6?.85:.22));g.lineWidth=k===6?1:1.5;g.shadowBlur=9;g.shadowColor=paint(idx,60,1);g.stroke()}g.shadowBlur=0;for(let k=0;k<4;k++){let p=path[Math.floor(((t*.35+k/4)%1)*140)];glow(p.x,p.y,8+amp*7,k+Math.floor(f.a*100),amp*.7)}for(let p of [path[0],path[140]])glow(p.x,p.y,12,Math.floor(f.a*100),amp*.75)}g.globalCompositeOperation='source-over';if(QUIETO){corre=false;last=0}else requestAnimationFrame(frame)}
 function monta(lienzo){c=lienzo;g=c.getContext('2d');if(QUIETO)frame(0);else if(!corre){corre=true;requestAnimationFrame(frame)}}
-return{setState,configure,getState:()=>mode,getSettings:()=>({...settings}),states,defaults,GEO,monta,repinta:()=>{if(QUIETO)frame(0)},alCambiar:f=>{avisa=f}};
+return{setState,configure,getState:()=>mode,getSettings:()=>({...settings}),states,defaults,GEO,monta,repinta:()=>{if(QUIETO)frame(0)},alCambiar:f=>{avisa=f},voz:f=>{fuente=f},getPulso:()=>pulso};
 })();
 window.VEYRA={setState:NEXUS.setState,configure:NEXUS.configure,getState:NEXUS.getState,getSettings:NEXUS.getSettings};   // la misma puerta que en la demostración del orbe
 const orbe = () => '<div class="orbe" aria-hidden="true"><canvas></canvas></div>';
@@ -207,7 +211,8 @@ const orbe = () => '<div class="orbe" aria-hidden="true"><canvas></canvas></div>
 // ================= la llamada =================
 // fase: reposo (sin llamada) · conecta · viva · fin.  real: lo que avisa el SDK (el instructor habla o escucha).
 // piensa: ya contestaste y el instructor todavía no habla.  gracia: acaba de callar; el orbe espera un momento antes de pasar a escuchar.
-const E = { id: leeId(), vista: 'inicio', fase: 'reposo', k: 0, conv: null, via: 'auto', usada: '', convId: '', t0: 0, seg: 0, real: 'listen', piensa: false, gracia: false, corte: false, rotulo: '', error: null, fin: null, notas: new Set(), mic: 'sin probar', picoMic: 0, picoVoz: 0, tic: 0, tPiensa: 0, tGracia: 0, tCuelga: 0 };
+// medida: el navegador deja medir la voz del instructor.  simulada: no deja, y el orbe late a ritmo de habla.
+const E = { id: leeId(), vista: 'inicio', fase: 'reposo', k: 0, conv: null, via: 'auto', usada: '', convId: '', t0: 0, seg: 0, real: 'listen', piensa: false, gracia: false, corte: false, medida: false, simulada: false, tope: 0, desde: 0, rotulo: '', error: null, fin: null, notas: new Set(), mic: 'sin probar', picoMic: 0, picoVoz: 0, tic: 0, tPiensa: 0, tGracia: 0, tCuelga: 0 };
 const REG = [];                          // registro corto de lo que pasó, para el diagnóstico
 const limpia = s => { s = String(s); return E.id ? s.split(E.id).join('(instructor)') : s; };   // el identificador nunca sale en pantalla
 function reg(t) { const l = ahora() + ' ' + limpia(t); if (REG[REG.length - 1] !== l) REG.push(l); if (REG.length > 90) REG.splice(0, REG.length - 90); pintaDiag(); }
@@ -215,7 +220,8 @@ function diagnostico() {
   return ['Veyra · prueba de voz · ' + PAGINA, 'SDK de voz: @elevenlabs/client ' + SDKV + (CLIENTE ? ' (cargado de cdn.jsdelivr.net)' : ' (no cargó)'), 'Dirección: ' + location.origin + location.pathname, 'Navegador: ' + navigator.userAgent,
     'Enlace: ' + (E.id ? 'con identificador del instructor' : 'sin identificador del instructor'), 'Micrófono: ' + E.mic,
     'Vía elegida: ' + E.via + (E.usada ? ' · usada: ' + E.usada : ''), 'Llamada: ' + (E.convId || '—'),
-    'Niveles más altos (0 a 1): micrófono ' + E.picoMic.toFixed(2) + ' · instructor ' + E.picoVoz.toFixed(2), 'Registro:', ...(REG.length ? REG : ['(vacío)'])].join('\n');
+    'Niveles más altos (0 a 1): micrófono ' + E.picoMic.toFixed(2) + ' · instructor ' + E.picoVoz.toFixed(2),
+    'Orbe al hablar: ' + (QUIETO ? 'quieto (el dispositivo pide reducir movimiento)' : E.medida ? 'late con la voz medida' : E.simulada ? 'late a ritmo de habla (este navegador no deja medir la voz)' : 'sin datos todavía'), 'Registro:', ...(REG.length ? REG : ['(vacío)'])].join('\n');
 }
 function pintaDiag() { const p = $('#diag'); if (p) p.textContent = diagnostico(); }
 
@@ -235,6 +241,20 @@ function modo(m) {                       // empieza a hablar: se ve de inmediato
   else { E.gracia = E.real === 'speak' && !E.corte; E.real = 'listen'; if (E.gracia) E.tGracia = setTimeout(() => { E.gracia = false; if (E.fase === 'viva') aplica(); }, 450); }
   E.corte = false; aplica(); reg('instructor: ' + (E.real === 'speak' ? 'habla' : 'escucha'));
 }
+// ---- el orbe crece y late cuando habla el instructor ----
+// Si el navegador deja medir la voz que suena, el orbe la sigue. Si no (la medida se queda en cero), late a un ritmo de habla.
+const ritmo = ms => Math.max(0, Math.min(1, .5 + .26 * Math.sin(ms * .0195) + .17 * Math.sin(ms * .0333 + 1.3) + .13 * Math.sin(ms * .0069 + .5)));
+function nivelVoz(ms) {                  // de 0 a 1: qué tan fuerte habla el instructor en este instante; lo pide el orbe en cada cuadro
+  if (E.fase !== 'viva' || E.real !== 'speak') { E.desde = 0; return 0; }
+  if (!E.desde) E.desde = ms;
+  let v = 0; try { v = E.conv ? +E.conv.getOutputVolume() || 0 : 0; } catch (_) {}
+  if (v > E.picoVoz) E.picoVoz = v;
+  if (v > .02) E.medida = true;
+  if (E.medida) { E.tope = Math.max(E.tope * .9995, v, .06); return Math.pow(Math.min(1, v / E.tope), .7); }   // relativo a lo más fuerte que ha sonado
+  if (ms - E.desde < 350) return 0;      // un momento de espera, por si la medida tarda en llegar
+  E.simulada = true; return ritmo(ms);
+}
+NEXUS.voz(nivelVoz);
 function interrumpe() { E.corte = E.real === 'speak'; clearTimeout(E.tGracia); E.gracia = false; aplica(); reg('interrupción'); }   // si lo interrumpes, el aviso de que calló que llega enseguida no espera
 
 const SIN_SDK = { titulo: 'No cargó el programa de llamadas', texto: 'Revisa tu conexión a internet y recarga la página.', detalle: 'No se pudo traer @elevenlabs/client ' + SDKV + ' de cdn.jsdelivr.net.' };
@@ -365,7 +385,7 @@ async function empezar() {
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return falla('Aquí no se puede usar el micrófono', 'Abre el enlace en Safari o en Chrome, con https.');
   const k = ++E.k;
   clearTimeout(E.tPiensa); clearTimeout(E.tGracia);
-  Object.assign(E, { fase: 'conecta', vista: 'llamada', real: 'listen', piensa: false, gracia: false, corte: false, convId: '', usada: '', fin: null, conv: null, notas: new Set(), seg: 0, picoMic: 0, picoVoz: 0 });
+  Object.assign(E, { fase: 'conecta', vista: 'llamada', real: 'listen', piensa: false, gracia: false, corte: false, convId: '', usada: '', fin: null, conv: null, notas: new Set(), seg: 0, picoMic: 0, picoVoz: 0, medida: false, simulada: false, tope: 0, desde: 0 });
   pinta(); reg('—— llamada nueva ——');
   const fallos = [];
   for (const via of (E.via === 'auto' ? ['webrtc', 'websocket'] : [E.via])) {
