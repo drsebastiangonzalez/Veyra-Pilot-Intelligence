@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#030509">
+<title>Veyra · Práctica de voz</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&amp;family=Poppins:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+/* Práctica de voz de Veyra (fase de administradores): la llamada real con el instructor virtual, con el orbe NEXUS NOVA V4 como
+   núcleo de voz. Fondo casi negro (el del orbe), dorado y marfil de Veyra, Lora y Poppins. Una columna para el teléfono; arriba
+   queda fija la barra con el orbe y su estado, abajo el botón de colgar. */
+*{box-sizing:border-box}
+:root{color-scheme:dark;
+  --ink:#030509;--surface:#0A0E16;--raised:#10151F;
+  --acc:#C8A45D;--acc2:#F0D58E;--ivory:#F6F1E6;
+  --soft:#CFC8B8;--muted:#A39C8A;--line:rgba(200,164,93,.3);--hair:rgba(232,234,242,.13);--borde:#384052;--velo:rgba(200,164,93,.08);
+  --ok:#8FCBA4;--bad:#EE9A86;--r:14px;--r2:10px;
+  --serif:'Lora',Georgia,'Times New Roman',serif;--sans:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--ancho:680px;--top:36px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:var(--ivory);font:300 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+.dentro{max-width:var(--ancho);margin:0 auto;padding-left:20px;padding-right:20px}
+.top{position:sticky;top:0;z-index:30;background:var(--ink);border-bottom:1px solid var(--line)}
+.marca{display:flex;align-items:baseline;gap:10px;padding-top:11px;padding-bottom:10px}
+.marca .v{font:600 15px/1 var(--sans);letter-spacing:.32em;color:var(--acc2)}
+.marca .s{font:300 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.marca .m{margin-left:auto;font:400 11px/1 var(--sans);letter-spacing:.08em;color:var(--acc);white-space:nowrap}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--serif);font-weight:500;text-wrap:balance}
+h1{font-size:clamp(30px,7.4vw,44px);line-height:1.1}
+h1 em{font-style:italic;color:var(--acc2)}
+h2{font-size:21px;line-height:1.25}
+main{padding-top:24px;padding-bottom:34px}
+main:focus,main:focus-visible{outline:none}
+.ceja{font:500 11px/1.3 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--acc);margin:14px 0 10px}
+.lede{max-width:50ch;margin-top:13px;color:var(--soft)}
+.tarjeta{margin-top:20px;padding:20px;background:var(--surface);border:1px solid var(--hair);border-radius:var(--r)}
+.tarjeta>p{color:var(--soft);margin-top:8px}
+.mini,.tarjeta>p.mini{font-size:13px;line-height:1.5;color:var(--muted);margin-top:12px}
+.tec,.tarjeta>p.tec{margin-top:8px;font-size:12px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.btn{display:block;width:100%;min-height:50px;margin-top:16px;padding:12px 18px;border:1px solid var(--acc2);border-radius:var(--r2);background:var(--acc2);color:var(--ink);font-size:16px;font-weight:500;letter-spacing:.02em}
+.btn.sec{background:transparent;border-color:var(--acc);color:var(--acc2)}
+.btn.rojo{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
+.btn:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--ivory)}
+.lista{margin:0;padding:0;list-style:none;color:var(--soft);font-size:15px}
+.lista li{margin-top:6px;padding-left:18px;background:radial-gradient(circle,var(--acc) 0 2px,transparent 2.5px) 0 .62em/8px 8px no-repeat}
+.lista li:first-child{margin-top:0}
+.error{margin-top:20px;padding:16px 18px;border:1px solid var(--bad);border-radius:var(--r);background:rgba(238,154,134,.06)}
+.error h2{font-size:19px}
+.error p{margin-top:6px;font-size:15px;color:var(--soft)}
+/* el orbe: NEXUS NOVA V4. Su lienzo se desvanece hacia los bordes para que las llamaradas no se corten en seco; el centro
+   opaco llega al 75 % para que el orbe quepa entero cuando crece al hablar */
+.orbe{position:relative;z-index:0;height:var(--orbe,200px);pointer-events:none;-webkit-mask-image:radial-gradient(ellipse closest-side,#000 75%,transparent 100%);mask-image:radial-gradient(ellipse closest-side,#000 75%,transparent 100%)}
+.orbe canvas{display:block;width:100%;height:100%}
+.portada .orbe{--orbe:clamp(150px,26vh,230px);margin:-12px 0 -10px}
+.modo{position:relative;z-index:1;font:500 11px/1.45 var(--sans);letter-spacing:5px;padding-left:5px;text-align:center;color:var(--estado,var(--acc))}
+/* la llamada: la barra lleva el estado, el reloj y el orbe, y se queda arriba */
+.cab-ll{position:sticky;top:var(--top);z-index:20;margin:-8px -20px 0;padding:12px 20px;background:var(--ink);border-bottom:1px solid var(--line)}
+.cab-ll.fin{position:static}
+.cab-ll .orbe{--orbe:clamp(150px,calc(100vh - 430px),320px);margin:-22px 0 -16px}
+.estado{position:relative;z-index:1;display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.03em;color:var(--soft)}
+.estado .punto{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(143,203,164,.18)}
+.estado.espera .punto{background:var(--acc2);box-shadow:0 0 0 3px rgba(240,213,142,.16);animation:late 1.4s ease-in-out infinite}
+.estado.fin .punto{background:var(--muted);box-shadow:none}
+@keyframes late{50%{opacity:.35}}
+.reloj{flex:none;margin-left:auto;font:400 22px/1.3 var(--sans);letter-spacing:.03em;font-variant-numeric:tabular-nums;color:var(--ivory)}
+.nivel{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font:500 10px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.nivel i{display:block;width:96px;height:3px;border-radius:3px;background:var(--hair);overflow:hidden}
+.nivel b{display:block;height:100%;border-radius:3px;background:var(--acc2);transform-origin:left center;transform:scaleX(0);transition:transform .12s linear}
+.antes{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;margin-top:4px;padding:0;border:0;background:none;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.antes::before{content:"";flex:none;width:7px;height:7px;margin-left:2px;border-right:1px solid var(--acc);border-bottom:1px solid var(--acc);transform:rotate(-45deg)}
+.antes[aria-expanded="true"]::before{transform:rotate(45deg)}
+.antes::after{content:"";flex:1;height:1px;background:var(--hair)}
+.antes .n{padding:0 8px;border:1px solid var(--hair);border-radius:999px;color:var(--acc2);letter-spacing:0;font-variant-numeric:tabular-nums}
+.charla{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.antes:not([hidden])+.charla{margin-top:0}
+.charla li{font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.charla .inst{padding:10px 14px 12px;border-radius:12px;background:var(--velo)}
+.charla .tu{margin-left:18px;padding-left:12px;border-left:2px solid var(--hair);color:var(--soft)}
+.charla small{display:block;margin-bottom:2px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums}
+.charla .inst small{color:var(--acc)}
+.charla .tu small{display:inline;margin-right:8px}
+/* lo que dijiste queda en dos renglones; completo, al abrir «Ver lo anterior» o al terminar */
+.charla:not(.todo) .tu{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.charla:not(.todo) li[data-antes]{display:none}
+.charla .inst[data-antes]{background:none;box-shadow:inset 0 0 0 1px var(--hair)}
+.charla li[data-escribe]::after{content:"";display:inline-block;width:7px;height:1em;margin-left:3px;vertical-align:-2px;background:var(--acc2);animation:cursor .8s steps(1) infinite}
+@keyframes cursor{50%{opacity:0}}
+/* abajo, siempre a mano: cancelar o colgar */
+.pie-ll{position:sticky;bottom:0;z-index:15;margin:10px -20px 0;padding:14px 20px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,rgba(3,5,9,0),var(--ink) 14px)}
+.pie-ll .btn{margin-top:0}
+.pie-ll .mini{margin-top:8px;text-align:center}
+/* entrar con la cuenta, el saldo y las últimas llamadas */
+.campo{display:block;margin-top:14px}
+.campo:first-child{margin-top:0}
+.campo span{display:block;margin-bottom:6px;font:500 11px/1.3 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.campo input{display:block;width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--borde);border-radius:var(--r2);background:var(--raised);color:var(--ivory);font:300 16px/1.4 var(--sans)}
+.campo input::placeholder{color:var(--muted);opacity:.7}
+.msj{min-height:1.5em;margin-top:12px;font-size:14px;line-height:1.5;color:var(--bad)}
+.saldo,.tarjeta>p.saldo{margin-top:14px;padding-top:14px;border-top:1px solid var(--hair);color:var(--soft)}
+.saldo b{font-weight:500;color:var(--acc2);font-variant-numeric:tabular-nums}
+.cuenta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 14px;border-top:1px solid var(--hair);padding:8px 0;font-size:13px;color:var(--muted)}
+.cuenta span{min-width:0;overflow-wrap:anywhere}
+.enlace{min-height:40px;padding:6px 0;border:0;background:none;font-size:13px;color:var(--acc2);text-decoration:underline;text-underline-offset:3px}
+.hist{margin:8px 0 0;padding:0;list-style:none}
+.sobre .hist li{display:flex;justify-content:space-between;gap:14px;margin:0;padding:8px 0;border-bottom:1px solid var(--hair);font-variant-numeric:tabular-nums}
+.hist li span:last-child{color:var(--acc2);text-align:right}
+/* pie y avisos */
+.pie{padding-bottom:44px}
+.sobre{border-top:1px solid var(--hair);padding:14px 0 2px;font-size:14px;color:var(--soft)}
+.sobre summary{cursor:pointer;min-height:32px;color:var(--acc2);font-weight:400}
+.sobre h3{font:500 11px/1.3 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
+.sobre ul{margin:6px 0 10px;padding-left:18px}
+.sobre li{margin-top:3px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.seg button{flex:1 1 auto;min-height:42px;padding:8px 12px;border:1px solid var(--borde);border-radius:var(--r2);background:var(--raised);font-size:14px;line-height:1.35;font-weight:400;color:var(--soft)}
+.seg button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc2)}
+.diag{margin:12px 0 0;padding:12px;max-height:340px;overflow:auto;background:var(--surface);border:1px solid var(--hair);border-radius:var(--r2);font:400 12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.aviso{position:fixed;left:50%;bottom:18px;z-index:40;transform:translateX(-50%);width:min(92vw,520px);padding:12px 16px;background:var(--raised);border:1px solid var(--borde);border-radius:var(--r2);box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px;line-height:1.45;pointer-events:none}
+.vivo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+@supports (height:100svh){.cab-ll .orbe{--orbe:clamp(150px,calc(100svh - 430px),320px)}}
+@media (max-width:420px){.marca .s{display:none}}
+/* en tableta y computador el orbe puede ir más grande */
+@media (min-width:700px){.cab-ll .orbe{--orbe:clamp(170px,calc(100vh - 400px),360px)}.portada .orbe{--orbe:clamp(180px,34vh,300px)}}
+@media (prefers-reduced-motion:reduce){.estado.espera .punto,.charla li[data-escribe]::after{animation:none}.nivel b{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="dentro marca"><span class="v">VEYRA</span><span class="s">Pilot Intelligence</span><span class="m">Práctica de voz</span></div>
+</header>
+<main class="dentro" id="vista" tabindex="-1"></main>
+<footer class="dentro pie">
+  <div class="cuenta" id="cuenta" hidden><span id="cuentaT"></span><button type="button" class="enlace" data-accion="salir">Cerrar sesión</button></div>
+  <details class="sobre" id="cajaHist" hidden>
+    <summary>Tus últimas llamadas</summary>
+    <ul class="hist" id="hist"></ul>
+    <p class="mini">Cada llamada se descuenta al segundo, con la duración que registra el servidor de voz.</p>
+  </details>
+  <details class="sobre">
+    <summary>Sobre esta práctica</summary>
+    <ul>
+      <li>Está en prueba: por ahora solo entran las cuentas de administrador de Veyra.</li>
+      <li>La llamada es real: usa tu micrófono y la voz del instructor virtual.</li>
+      <li>Cada llamada se descuenta de tus minutos de voz al segundo, con la duración que registra el servidor de voz.</li>
+      <li>Cada llamada tiene un tiempo máximo y queda grabada en la cuenta de voz de Veyra.</li>
+      <li>El orbe es NEXUS NOVA V4: azul cuando te escucha, violeta mientras procesa y añil cuando habla.</li>
+      <li>El texto es lo que dijo el instructor y lo que entendió de ti.</li>
+    </ul>
+  </details>
+  <details class="sobre" id="cajaDiag">
+    <summary>Diagnóstico</summary>
+    <h3>Vía de conexión</h3>
+    <div class="seg" role="group" aria-label="Vía de conexión">
+      <button type="button" data-via="auto" aria-pressed="true">Automática</button>
+      <button type="button" data-via="webrtc" aria-pressed="false">WebRTC</button>
+      <button type="button" data-via="websocket" aria-pressed="false">WebSocket</button>
+    </div>
+    <p class="mini">Déjala en automática. Cámbiala solo si la llamada conecta y no se oye.</p>
+    <pre class="diag" id="diag" tabindex="0" aria-label="Datos del diagnóstico"></pre>
+    <button type="button" class="btn sec" data-accion="copiar">Copiar el diagnóstico</button>
+  </details>
+</footer>
+<p class="aviso" id="aviso" hidden></p>
+<p class="vivo" id="vivo" role="status" aria-live="polite"></p>
+
+<!-- Dos programas de fuera, y ninguno va dentro de esta página: el de cuentas de Supabase (el mismo que usa el resto del sitio) y el
+     de llamadas de ElevenLabs. Se traen de cdn.jsdelivr.net, cada uno en una versión fija y con su huella. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.2/dist/umd/supabase.js" integrity="sha384-OUpie84zd1LdwNlK9uJJQRwab0BLqo3eKYKFh7hSVL58FSk7wPp2l0kfUMIIoaQd" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.45.0/dist/lib.iife.js" integrity="sha384-NT3QnUoaYaYDhUzlUem07239vT+Ad76NSJ6KpKcI125vmAW0VNO8+RsanI6U3PvY" crossorigin="anonymous"></script>
+<script>
+'use strict';
+// Práctica de voz de Veyra, en su fase de administradores. La llamada es real: la abre el SDK de ElevenLabs que se carga arriba.
+// Quién puede llamar y cuántos minutos le quedan lo decide el servidor de Veyra (la función copiloto-sesion): esta página entra
+// con la cuenta Veyra, le pide el pase de UNA conversación y, al terminar, le avisa para que descuente lo que duró. La duración
+// que cuenta es la del servidor de voz, no la de esta página. Aquí no hay claves con privilegios ni el identificador del
+// instructor: solo la dirección de la app y su llave pública, las mismas del resto del sitio.
+const PAGINA = 'práctica 1 · 28 dic 2026', SDKV = '1.45.0', SBV = '2.112.2';
+const APP_URL = 'https://ogdncxrhdnnpphvuhvpf.supabase.co';
+const APP_KEY = 'sb_publishable_sMiuK0h-FlN0LKyiEmgRWQ_oY9MTGvL';
+const PUERTA = APP_URL + '/functions/v1/copiloto-sesion';
+const MODULO = 'sr20-memory-items';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const vista = $('#vista'), vivo = $('#vivo');
+const QUIETO = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CLIENTE = window.ElevenLabsClient || null;
+const db = window.supabase && window.supabase.createClient ? window.supabase.createClient(APP_URL, APP_KEY) : null;
+const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+const ahora = () => new Date().toTimeString().slice(0, 8);
+const entero = v => Number.isSafeInteger(v) && v > 0 ? v : 0;
+const dur = s => { s = entero(Math.floor(s)); const m = Math.floor(s / 60), r = s % 60; return m ? m + ' min' + (r ? ' ' + r + ' s' : '') : r + ' s'; };   // «28 min 40 s»
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const fecha = (t, hora) => { const d = new Date(t); if (isNaN(d)) return ''; return d.getDate() + ' ' + MESES[d.getMonth()] + (hora ? ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ' ' + d.getFullYear()); };   // «28 dic 2027» o «28 dic · 06:53», en la hora del dispositivo
+
+// ================= NEXUS NOVA V4 · el orbe =================
+// Es el diseño del fundador (archivo VEYRA_NEXUS_NOVA_V4.html, 27 dic 2026). Su código va aquí tal cual: los mismos puntos, aristas,
+// llamaradas, colores, estados y valores. Solo cambia: a) se dibuja en el lienzo que la página le pase (monta), no en uno fijo;
+// b) el encuadre (GEO: centro y tamaño del orbe dentro del lienzo); c) el rótulo del estado lo pone la página (alCambiar);
+// d) con «reducir movimiento» pinta un cuadro fijo; e) se detiene solo cuando su lienzo ya no está en la página;
+// f) pedido del fundador (27 dic): cuando el instructor habla, el orbe crece y late con su voz. La página le pasa el nivel de la voz
+// (voz) y el radio se multiplica por 1 + GEO.pulso × nivel. Sin voz, el nivel es 0 y el orbe se dibuja igual que el original.
+const NEXUS=(()=>{
+let c=null,g=null,corre=false,avisa=null,fuente=null,pulso=0;const GEO={cy:.5,rw:.29,rh:.3,pulso:.22},FIJO={t:3.2,rot:.8};
+const defaults={gold:5,density:90,brightness:100,deform:74,flare:94,length:85};let settings={...defaults},mode='idle',t=0,rot=0,last=0,hue=235,e=.3,warm=1;
+const states={idle:[43,.3,'EN ESPERA','#D4AF67'],listen:[215,.65,'ESCUCHANDO','#268CFF'],think:[270,1,'PROCESANDO','#9365FF'],speak:[238,.95,'HABLANDO','#777CFF']};
+function setState(key){if(!Object.hasOwn(states,key))return;mode=key;if(avisa)avisa(key,states[key]);if(QUIETO)frame(0)}
+function configure(values){for(const key of Object.keys(defaults)){if(Number.isFinite(values[key]))settings[key]=Math.max(0,Math.min(100,values[key]))}if(QUIETO)frame(0)}
+const N=620,pts=Array.from({length:N},(_,i)=>{let y=1-2*(i+.5)/N,a=i*2.399963,r=Math.sqrt(1-y*y),s=.45+.55*Math.pow(Math.random(),.35);return{x:r*Math.cos(a)*s,y:y*s,z:r*Math.sin(a)*s,b:Math.random()*6.28}});
+const edges=[];for(let i=0;i<N;i++){let near=[];for(let j=0;j<N;j++){if(i===j)continue;let a=pts[i],b=pts[j],d=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);if(d<.52)near.push([j,d])}near.sort((a,b)=>a[1]-b[1]);near.slice(0,16).forEach(([j,d],rank)=>{if(j>i)edges.push({i,j,rank})})}
+const loops=Array.from({length:9},(_,i)=>({a:i*2.399963,b:.4+Math.random()*2.3,phase:Math.random(),duration:4+Math.random()*6,height:.25+Math.random()*.3,angle:i*1.618}));
+function frame(now){if(!c||!c.isConnected){corre=false;last=0;return}let dt=last?Math.min(.05,(now-last)/1000):.016;last=now;let w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.fillStyle='#030509';g.fillRect(0,0,w,h);
+let {gold,density,brightness,deform,flare,length}=settings,st=states[mode],den=density/100,df=deform/100,fl=flare/100,br=brightness/100,gd=gold/100,kf=1-Math.exp(-dt*2.2);
+if(QUIETO){warm=mode==='idle'?1:gd;hue=mode==='idle'?235:st[0];e=st[1];t=FIJO.t;rot=FIJO.rot}else{warm+=((mode==='idle'?1:gd)-warm)*kf;hue+=((mode==='idle'?235:st[0])-hue)*kf;e+=(st[1]-e)*kf;t+=dt;rot+=dt*(.45+e*.24)}
+let nv=fuente&&!QUIETO?Math.max(0,Math.min(1,+fuente(now)||0)):0;pulso+=(nv-pulso)*(1-Math.exp(-dt*(nv>pulso?16:6)));if(pulso<.0005)pulso=0;
+let cx=w/2,cy=h*GEO.cy,R=Math.min(w*GEO.rw,h*GEO.rh)*(1+GEO.pulso*pulso);
+function rgb(h,s,l){s/=100;l/=100;let a=s*Math.min(l,1-l);return [0,8,4].map(n=>{let k=(n+h/30)%12;return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))})}
+function paint(i,l,alpha,s=95){let v=((i*.618033)%1),mix=warm>=.999?1:warm<=.001?0:Math.max(0,Math.min(1,(warm-v)*8+.5));let a=rgb(43,s*.83,l),b=rgb(Math.max(205,Math.min(282,hue+25*Math.sin(i*1.73))),s,l);return `rgba(${a.map((x,j)=>Math.round(x*mix+b[j]*(1-mix))).join(',')},${alpha})`}
+function glow(x,y,r,i,alpha){let q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,paint(i,75,alpha));q.addColorStop(.3,paint(i,45,alpha*.5));q.addColorStop(1,'transparent');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
+function project(x,y,z,f=1){let a=Math.atan2(z,x),b=Math.atan2(y,Math.hypot(x,z));let wave=.27*Math.sin(a*3+t*1.6)*Math.cos(b*2+t)+.19*Math.cos(a*2-b*3-t*1.2)+.11*Math.sin(b*5+a*4+t*2);let kf=f*(1+df*wave+e*.055*Math.sin(t*5+a*4));x*=kf*1.17;y*=kf*.93;z*=kf;let X=x*Math.cos(rot)-z*Math.sin(rot),Z=x*Math.sin(rot)+z*Math.cos(rot),tilt=.22+.18*Math.sin(t*.45),Y=y*Math.cos(tilt)-Z*Math.sin(tilt);Z=y*Math.sin(tilt)+Z*Math.cos(tilt);let k=4/(4-Z*.6);return{x:cx+X*R*k,y:cy-Y*R*k,z:Z,k}}
+glow(cx,cy,R*2,13,.16*den);glow(cx,cy,R*1.6,17,.1*den);const q=pts.map(v=>project(v.x,v.y,v.z,1+.045*Math.sin(v.b+t*2)));let sorted=q.map((p,i)=>({...p,i})).sort((a,b)=>a.z-b.z);g.globalCompositeOperation='screen';
+for(let j=0;j<sorted.length;j+=5){let p=sorted[j];glow(p.x,p.y,R*.22,p.i,.025+den*.045)}
+for(let ed of edges){if(ed.rank>3+den*12)continue;let a=q[ed.i],b=q[ed.j],depth=Math.max(0,Math.min(1,(a.z+b.z+2)/4)),pulse=Math.pow(.5+.5*Math.sin(t*4+ed.i*.37+ed.j*.13),7);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.strokeStyle=paint(ed.i+ed.j*7,48+depth*23+pulse*15,(.035+br*.15)*(.45+depth*.55)+pulse*.18*e,90);g.lineWidth=(.45+br*.65)*(.6+depth*.5);g.stroke()}
+for(let p of sorted){let v=.5+.5*Math.sin(pts[p.i].b+t*3.8),hot=Math.pow(v,6),depth=Math.max(0,Math.min(1,(p.z+1)/2));g.fillStyle=paint(p.i,50+v*35,(.3+v*.6)*(.5+depth*.5));g.beginPath();g.arc(p.x,p.y,(.55+br*.7+hot*.9)*p.k,0,Math.PI*2);g.fill();if(p.i%37===0)glow(p.x,p.y,8+hot*9,p.i,.3+hot*.4)}
+for(let f of loops){let phase=(t/f.duration+f.phase)%1,amp=Math.pow(Math.sin(phase*Math.PI),2)*fl*(.55+e*.6);if(amp<.04)continue;let A=[Math.sin(f.b)*Math.cos(f.a),Math.cos(f.b),Math.sin(f.b)*Math.sin(f.a)],U=[Math.cos(f.b)*Math.cos(f.a),-Math.sin(f.b),Math.cos(f.b)*Math.sin(f.a)],V=[-Math.sin(f.a),0,Math.cos(f.a)],B=U.map((v,i)=>v*Math.cos(f.angle)+V[i]*Math.sin(f.angle));let span=.35+length/100*2.65,path=[];for(let j=0;j<=140;j++){let u=j/140,theta=(u-.5)*span,r=.94+Math.sin(u*Math.PI)*f.height*amp;let v=A.map((a,i)=>a*Math.cos(theta)+B[i]*Math.sin(theta));path.push(project(v[0],v[1],v[2],r))}for(let k=0;k<7;k++){let idx=k+Math.floor(f.a*100);g.beginPath();path.forEach((p,j)=>{let u=j/140,s=Math.sin(u*Math.PI)*Math.sin(k*2+u*12+t*3)*amp*6;j?g.lineTo(p.x+s,p.y+s*.7):g.moveTo(p.x+s,p.y+s*.7)});g.strokeStyle=paint(idx,k===6?94:55+k*5,amp*(k===6?.85:.22));g.lineWidth=k===6?1:1.5;g.shadowBlur=9;g.shadowColor=paint(idx,60,1);g.stroke()}g.shadowBlur=0;for(let k=0;k<4;k++){let p=path[Math.floor(((t*.35+k/4)%1)*140)];glow(p.x,p.y,8+amp*7,k+Math.floor(f.a*100),amp*.7)}for(let p of [path[0],path[140]])glow(p.x,p.y,12,Math.floor(f.a*100),amp*.75)}g.globalCompositeOperation='source-over';if(QUIETO){corre=false;last=0}else requestAnimationFrame(frame)}
+function monta(lienzo){c=lienzo;g=c.getContext('2d');if(QUIETO)frame(0);else if(!corre){corre=true;requestAnimationFrame(frame)}}
+return{setState,configure,getState:()=>mode,getSettings:()=>({...settings}),states,defaults,GEO,monta,repinta:()=>{if(QUIETO)frame(0)},alCambiar:f=>{avisa=f},voz:f=>{fuente=f},getPulso:()=>pulso};
+})();
+window.VEYRA={setState:NEXUS.setState,configure:NEXUS.configure,getState:NEXUS.getState,getSettings:NEXUS.getSettings};   // la misma puerta que en la demostración del orbe
+const orbe = () => '<div class="orbe" aria-hidden="true"><canvas></canvas></div>';
+
+// ================= la cuenta =================
+// estado: cargando · sinlib (no cargó el programa de cuentas) · entrada (falta entrar) · cerrada (la cuenta no tiene la voz)
+// sinvoz (el servidor no está listo o no respondió) · lista.  puerta: lo último que contestó el servidor de Veyra.
+const C = { estado: 'cargando', uid: '', correo: '', token: '', saldo: 0, vence: '', min: 30, tope: 300, pendientes: 0, historial: [], msj: '', falla: null, puerta: 'sin consultar', vez: 0 };
+
+// ================= la llamada =================
+// fase: reposo (sin llamada) · conecta · viva · fin.  real: lo que avisa el SDK (el instructor habla o escucha).
+// piensa: ya contestaste y el instructor todavía no habla.  gracia: acaba de callar; el orbe espera un momento antes de pasar a escuchar.
+// medida: el navegador deja medir la voz del instructor.  simulada: no deja, y el orbe late a ritmo de habla.
+// sesion: el registro de esta llamada en el servidor de Veyra.  cap: hasta cuántos segundos puede durar (lo que quede de saldo, o el tope).
+const E = { vista: 'inicio', fase: 'reposo', k: 0, conv: null, via: 'auto', usada: '', convId: '', sesion: '', cap: 0, motivo: '', avisado: false, t0: 0, seg: 0, real: 'listen', piensa: false, gracia: false, corte: false, medida: false, simulada: false, tope: 0, desde: 0, rotulo: '', error: null, fin: null, notas: new Set(), mic: 'sin probar', picoMic: 0, picoVoz: 0, tic: 0, tPiensa: 0, tGracia: 0, tCuelga: 0 };
+const REG = [];                          // registro corto de lo que pasó, para el diagnóstico
+// Nada que sirva para llamar o para entrar sale en pantalla ni en el diagnóstico: pases, instructor, correos.
+const limpia = s => String(s).replace(/eyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '(pase)').replace(/cvtkn_[A-Za-z0-9_-]+/g, '(pase)')
+  .replace(/(conversation_signature|access_token|token|apikey)=[^&\s"']+/gi, '$1=(oculto)').replace(/agent_[A-Za-z0-9]{8,}/g, '(instructor)').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '(correo)');
+function reg(t) { const l = ahora() + ' ' + limpia(t); if (REG[REG.length - 1] !== l) REG.push(l); if (REG.length > 90) REG.splice(0, REG.length - 90); pintaDiag(); }
+function diagnostico() {
+  return ['Veyra · práctica de voz · ' + PAGINA, 'SDK de voz: @elevenlabs/client ' + SDKV + (CLIENTE ? ' (cargado de cdn.jsdelivr.net)' : ' (no cargó)'),
+    'Cuentas: @supabase/supabase-js ' + SBV + (db ? ' (cargado de cdn.jsdelivr.net)' : ' (no cargó)'), 'Dirección: ' + location.origin + location.pathname, 'Navegador: ' + navigator.userAgent,
+    'Cuenta: ' + (C.uid ? 'con sesión' : 'sin sesión') + ' · ' + C.estado, 'Servidor de Veyra: última respuesta «' + C.puerta + '» · saldo ' + C.saldo + ' s · por descontar ' + C.pendientes,
+    'Micrófono: ' + E.mic, 'Vía elegida: ' + E.via + (E.usada ? ' · usada: ' + E.usada : ''), 'Llamada: ' + (E.convId || '—') + (E.sesion ? ' · registro ' + E.sesion : ''),
+    'Niveles más altos (0 a 1): micrófono ' + E.picoMic.toFixed(2) + ' · instructor ' + E.picoVoz.toFixed(2),
+    'Orbe al hablar: ' + (QUIETO ? 'quieto (el dispositivo pide reducir movimiento)' : E.medida ? 'late con la voz medida' : E.simulada ? 'late a ritmo de habla (este navegador no deja medir la voz)' : 'sin datos todavía'), 'Registro:', ...(REG.length ? REG : ['(vacío)'])].join('\n');
+}
+function pintaDiag() { const p = $('#diag'); if (p) p.textContent = diagnostico(); }
+
+// ---- el servidor de Veyra ----
+async function puerta(cuerpo) {          // un pedido a la función del servidor, con la sesión de la cuenta; si venció, la renueva una vez
+  const sale = (estado, datos) => { C.puerta = estado; return { estado, datos: datos || {} }; };
+  for (let intento = 0; intento < 2; intento++) {
+    let sesion = null;
+    try { sesion = (await db.auth.getSession()).data.session; } catch (_) {}
+    if (!sesion) return sale('session');
+    C.token = sesion.access_token;
+    let r;
+    try {
+      r = await fetch(PUERTA, { method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+        headers: { 'Content-Type': 'application/json', apikey: APP_KEY, Authorization: 'Bearer ' + sesion.access_token },
+        body: JSON.stringify(cuerpo), signal: AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined });
+    } catch (_) { return sale('red'); }
+    const datos = await r.json().catch(() => null);
+    if (r.status === 401) { if (intento === 0) { try { await db.auth.refreshSession(); } catch (_) {} continue; } return sale('session'); }
+    return sale(datos && typeof datos.status === 'string' ? datos.status : 'unavailable', datos);
+  }
+  return sale('session');
+}
+function cuenta(datos) {                 // lo que el servidor dice de la cuenta: saldo, vencimiento, tope de una llamada, llamadas anteriores
+  const m = datos && Array.isArray(datos.modules) ? datos.modules.find(x => x && x.code === MODULO) : null;
+  if (!m) return false;
+  Object.assign(C, { saldo: entero(m.balance_seconds), vence: typeof m.expires_at === 'string' ? m.expires_at : '', tope: entero(m.max_seconds) || 300, min: entero(datos.min_seconds) || 30, pendientes: entero(datos.pending),
+    historial: Array.isArray(datos.history) ? datos.history.filter(h => h && h.module === MODULO).slice(0, 5) : [] });
+  pintaCuenta(); return true;
+}
+function recibe(r) {                     // deja la cuenta en el estado que diga el servidor; devuelve true si quedó lista
+  if (r.estado === 'ok' || r.estado === 'no_minutes' || r.estado === 'busy') { C.estado = cuenta(r.datos) ? 'lista' : 'cerrada'; C.falla = null; return C.estado === 'lista'; }
+  if (r.estado === 'forbidden') { C.estado = 'cerrada'; return false; }
+  if (r.estado === 'session') { C.msj = C.uid ? 'Tu sesión venció. Vuelve a entrar.' : ''; Object.assign(C, { estado: 'entrada', uid: '', correo: '' }); return false; }
+  C.estado = 'sinvoz';
+  C.falla = r.estado === 'not_configured' ? ['La voz todavía no está configurada', 'Falta terminar la configuración en el servidor de Veyra.']
+    : r.estado === 'red' ? ['No hay conexión', 'Revisa tu conexión a internet y vuelve a intentar.'] : ['No pudimos revisar tu cuenta', 'Vuelve a intentar en un momento.'];
+  return false;
+}
+async function revisa(callado) {         // ¿hay sesión?, ¿qué dice el servidor de esta cuenta? «callado»: sin borrar lo que hay en pantalla
+  if (!db) { C.estado = 'sinlib'; return pinta(); }
+  const vez = ++C.vez;
+  if (!callado) { C.estado = 'cargando'; pinta(); }
+  let sesion = null;
+  try { sesion = (await db.auth.getSession()).data.session; } catch (_) {}
+  if (vez !== C.vez) return;
+  if (!sesion) { Object.assign(C, { estado: 'entrada', uid: '', correo: '' }); return pinta(); }
+  C.uid = sesion.user.id; C.correo = sesion.user.email || '';
+  const r = await puerta({ action: 'status' });
+  if (vez !== C.vez || E.fase === 'conecta' || E.fase === 'viva') return;   // llegó tarde: ya hay otra consulta o empezó una llamada
+  reg('cuenta: ' + r.estado);
+  recibe(r);
+  if (callado && C.estado === 'lista' && E.fase === 'fin') return pintaCuenta();   // la llamada que acaba de terminar se queda a la vista
+  pinta();
+}
+function pintaCuenta() {                 // el pie: de quién es la sesión y sus últimas llamadas
+  const lista = C.estado === 'lista', con = !!C.uid && C.estado !== 'entrada' && C.estado !== 'cargando';
+  $('#cuenta').hidden = !con; $('#cuentaT').textContent = con ? 'Cuenta: ' + C.correo : '';
+  $('#cajaHist').hidden = !lista || !C.historial.length;
+  $('#hist').innerHTML = C.historial.map(h => { const d = entero(h.seconds), c = entero(h.charged_seconds); return `<li><span>${esc(fecha(h.started_at, true))}</span><span>${esc(dur(d))}${c < d ? ' · descontados ' + esc(dur(c)) : ''}</span></li>`; }).join('');
+  const s = $('#saldoT'); if (s) s.innerHTML = saldoT();
+}
+const saldoT = () => (C.saldo >= C.min ? `Tienes <b>${dur(C.saldo)}</b> de voz.${C.vence ? ' El vencimiento más cercano es el ' + esc(fecha(C.vence)) + '.' : ''}`
+  : C.saldo > 0 ? `Te quedan <b>${dur(C.saldo)}</b> de voz: no alcanza para una llamada (el mínimo son ${dur(C.min)}).` : 'No te quedan minutos de voz.')
+  + (C.pendientes ? ' Hay una llamada anterior por descontar.' : '');
+
+NEXUS.alCambiar((clave, st) => { const q = $('#quien'); if (q) { q.textContent = E.rotulo || st[2]; q.style.setProperty('--estado', st[3]); } });   // el rótulo y el color del estado, bajo el orbe
+const voz = () => E.real === 'speak' || E.gracia ? 'speak' : E.piensa ? 'think' : 'listen';
+function aplica() {                      // el estado del orbe sale de la llamada: conectando, lo que haga el instructor, o en espera
+  E.rotulo = E.fase === 'conecta' ? 'CONECTANDO' : '';
+  NEXUS.setState(E.fase === 'conecta' ? 'think' : E.fase === 'viva' ? voz() : 'idle');
+}
+function piensa(ms) {                    // «procesando» hasta que el instructor hable; si no habla, vuelve a escuchar
+  E.piensa = true; clearTimeout(E.tPiensa); aplica();
+  E.tPiensa = setTimeout(() => { E.piensa = false; if (E.fase === 'viva') aplica(); }, ms);
+}
+function modo(m) {                       // empieza a hablar: se ve de inmediato. Calla: el orbe espera 450 ms, para no titilar en las pausas entre frases
+  clearTimeout(E.tGracia);
+  if (m === 'speaking') { E.real = 'speak'; E.gracia = false; E.piensa = false; clearTimeout(E.tPiensa); }
+  else { E.gracia = E.real === 'speak' && !E.corte; E.real = 'listen'; if (E.gracia) E.tGracia = setTimeout(() => { E.gracia = false; if (E.fase === 'viva') aplica(); }, 450); }
+  E.corte = false; aplica(); reg('instructor: ' + (E.real === 'speak' ? 'habla' : 'escucha'));
+}
+// ---- el orbe crece y late cuando habla el instructor ----
+// Si el navegador deja medir la voz que suena, el orbe la sigue. Si no (la medida se queda en cero), late a un ritmo de habla.
+const ritmo = ms => Math.max(0, Math.min(1, .5 + .26 * Math.sin(ms * .0195) + .17 * Math.sin(ms * .0333 + 1.3) + .13 * Math.sin(ms * .0069 + .5)));
+function nivelVoz(ms) {                  // de 0 a 1: qué tan fuerte habla el instructor en este instante; lo pide el orbe en cada cuadro
+  if (E.fase !== 'viva' || E.real !== 'speak') { E.desde = 0; return 0; }
+  if (!E.desde) E.desde = ms;
+  let v = 0; try { v = E.conv ? +E.conv.getOutputVolume() || 0 : 0; } catch (_) {}
+  if (v > E.picoVoz) E.picoVoz = v;
+  if (v > .02) E.medida = true;
+  if (E.medida) { E.tope = Math.max(E.tope * .9995, v, .06); return Math.pow(Math.min(1, v / E.tope), .7); }   // relativo a lo más fuerte que ha sonado
+  if (ms - E.desde < 350) return 0;      // un momento de espera, por si la medida tarda en llegar
+  E.simulada = true; return ritmo(ms);
+}
+NEXUS.voz(nivelVoz);
+function interrumpe() { E.corte = E.real === 'speak'; clearTimeout(E.tGracia); E.gracia = false; aplica(); reg('interrupción'); }   // si lo interrumpes, el aviso de que calló que llega enseguida no espera
+
+const SIN_SDK = { titulo: 'No cargó el programa de llamadas', texto: 'Revisa tu conexión a internet y recarga la página.', detalle: 'No se pudo traer @elevenlabs/client ' + SDKV + ' de cdn.jsdelivr.net.' };
+const portada = (h1, lede, resto) => `<div class="portada">${orbe()}<p class="modo" id="quien"></p></div>
+    <p class="ceja">Solo administradores · En prueba</p><h1>${h1}</h1><p class="lede">${lede}</p>${resto}`;
+const caja = er => `<section class="error" role="alert"><h2>${esc(er.titulo)}</h2><p>${esc(er.texto)}</p>${er.detalle ? `<p class="tec">${esc(er.detalle)}</p>` : ''}</section>`;
+const VISTAS = {
+  cuenta: () => C.estado === 'cargando' ? portada('Revisando <em>tu cuenta</em>', 'Un momento…', '')
+    : C.estado === 'sinlib' ? portada('Práctica de voz', 'Memory items del SR20, con el instructor virtual.', caja({ titulo: 'No cargó la página completa', texto: 'Revisa tu conexión a internet y recarga la página.', detalle: 'No se pudo traer @supabase/supabase-js ' + SBV + ' de cdn.jsdelivr.net.' }) + `<button type="button" class="btn" data-accion="recargar">Recargar la página</button>`)
+    : C.estado === 'cerrada' ? portada('La voz todavía <em>no está abierta</em>', 'Tu cuenta entró bien, pero por ahora esta práctica es solo para administradores de Veyra.', `<button type="button" class="btn sec" data-accion="salir">Cerrar sesión</button>`)
+    : C.estado === 'sinvoz' ? portada('Práctica de voz', 'Memory items del SR20, con el instructor virtual.', caja({ titulo: C.falla[0], texto: C.falla[1], detalle: '' }) + `<button type="button" class="btn" data-accion="revisar">Volver a intentar</button>`)
+    : portada('Entra con tu <em>cuenta Veyra</em>', 'Es la misma cuenta de la app. Por ahora la voz está abierta solo para administradores.', `<form class="tarjeta" id="entrada" novalidate>
+      <label class="campo"><span>Correo</span><input id="correo" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="nombre@correo.com"></label>
+      <label class="campo"><span>Contraseña</span><input id="clave" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <p class="msj" id="msj" role="alert">${esc(C.msj)}</p>
+      <button type="submit" class="btn" id="entrar">Entrar</button>
+      <p class="mini">La cuenta se crea en la app de Veyra.</p></form>`),
+
+  inicio: (er = CLIENTE ? E.error : SIN_SDK) => portada('Memory items del SR20, <em>en voz alta</em>', 'Vas a hablar con el instructor virtual. Te da tres situaciones de emergencia y tú dices de memoria los memory items de cada una, como en tu lista de chequeo.',
+    `${er ? caja(er) : ''}
+    ${!CLIENTE ? `<button type="button" class="btn" data-accion="recargar">Recargar la página</button>` : `<section class="tarjeta"><ul class="lista"><li>Se dicen en inglés, como en tu lista de chequeo.</li><li>El best glide se dice con su cifra.</li><li>Si te falta algo, el instructor te da una pista.</li></ul>
+    <p class="saldo" id="saldoT">${saldoT()}</p>
+    ${C.saldo >= C.min ? `<button type="button" class="btn" data-accion="empezar">${E.error ? 'Intentar de nuevo' : 'Empezar la llamada'}</button>
+    <p class="mini">El navegador te pide permiso para usar el micrófono. La llamada dura hasta ${dur(Math.min(C.saldo, C.tope))}, se descuenta de tu saldo al segundo y queda grabada.</p>`
+    : `<button type="button" class="btn sec" data-accion="revisar">Actualizar</button>`}</section>`}`),
+
+  llamada: () => `<div class="cab-ll" id="barra"><div class="estado espera" id="estado"><span class="punto"></span><span id="estadoT">Conectando…</span><span class="reloj" id="reloj" aria-label="Tiempo de la llamada">00:00</span></div>
+    <div class="orbe" id="orb" aria-hidden="true"><canvas></canvas></div>
+    <p class="modo" id="quien"></p>
+    <div class="nivel" id="nivel" aria-hidden="true" hidden><span>Mic</span><i><b id="nivelI"></b></i></div></div>
+    <button type="button" class="antes" id="antes" data-accion="antes" aria-expanded="false" hidden><span id="antesT">Ver lo anterior</span><span class="n" id="antesN">0</span></button>
+    <ol class="charla" id="charla" aria-label="Lo que se ha dicho en la llamada"></ol>
+    <div id="cola"></div>
+    <div class="pie-ll" id="pie"><button type="button" class="btn sec" id="colgar" data-accion="colgar">Cancelar</button>
+    <p class="mini" id="nota">Si el navegador lo pide, permite el micrófono.</p></div>`
+};
+
+function pinta() {
+  const v = C.estado === 'lista' ? E.vista : 'cuenta';
+  vista.innerHTML = VISTAS[v]();
+  const lienzo = vista.querySelector('.orbe canvas'); if (lienzo) NEXUS.monta(lienzo);
+  aplica(); pintaCuenta(); pintaDiag();
+  document.documentElement.dataset.cuenta = C.estado;
+  window.scrollTo(0, 0);
+}
+function encuadra() {                    // deja el intercambio en curso justo bajo la barra de la llamada; si no cabe todo, manda lo de abajo
+  const barra = $('#barra'), ch = $('#charla'); if (!barra || !ch) return;
+  const primero = $('#antes').hidden ? [...ch.children].find(li => li.offsetParent !== null) : $('#antes'), ultimo = ch.lastElementChild; if (!primero || !ultimo) return;
+  const pie = $('#pie'), bajo = pie && !pie.hidden ? pie.offsetHeight : 0;
+  const arriba = primero.getBoundingClientRect().top + window.scrollY - ($('.top').offsetHeight + barra.offsetHeight) - 6;
+  const abajo = ultimo.getBoundingClientRect().bottom + window.scrollY - (window.innerHeight - bajo - 8);
+  window.scrollTo({ top: Math.max(0, arriba, abajo), behavior: QUIETO ? 'auto' : 'smooth' });
+}
+let tAviso = 0;
+function aviso(texto) {
+  const a = $('#aviso'); a.textContent = texto; a.hidden = false; vivo.textContent = texto;
+  clearTimeout(tAviso); tAviso = setTimeout(() => { a.hidden = true; }, 4200);
+}
+
+// ---- lo que se dice: llega del instructor (su frase) y de la transcripción (lo que entendió de ti) ----
+function escribe(li, nodo, texto) {      // la frase del instructor sale como una transcripción en vivo (solo si hay movimiento)
+  const desde = performance.now(), DURA = 520;
+  li.style.minHeight = li.offsetHeight + 'px'; li.setAttribute('data-escribe', ''); nodo.data = '';
+  const id = setInterval(() => {
+    const n = Math.floor(texto.length * (performance.now() - desde) / DURA);
+    if (n < texto.length && li.isConnected && li.dataset.texto === texto) { nodo.data = texto.slice(0, n); return; }
+    clearInterval(id); if (li.dataset.texto === texto) nodo.data = texto; li.removeAttribute('data-escribe'); li.style.minHeight = '';
+  }, 18);
+}
+function anteriores() {                  // guarda lo ya dicho: quedan a la vista tu última respuesta y lo que el instructor diga ahora
+  const lis = [...$('#charla').children], n = lis.length - (lis.length && lis[lis.length - 1].className === 'tu' ? 1 : 0);
+  lis.slice(0, n).forEach(li => li.setAttribute('data-antes', ''));
+  $('#antes').hidden = !n; $('#antesN').textContent = n;
+}
+function anota(quien, texto) {
+  const ch = $('#charla'); if (!ch) return;
+  if (quien === 'inst' && (!ch.lastElementChild || ch.lastElementChild.className === 'tu')) anteriores();   // empieza un intercambio nuevo
+  const li = document.createElement('li'), hora = document.createElement('small'), nodo = document.createTextNode(texto);
+  li.className = quien; li.dataset.texto = texto;
+  hora.textContent = mmss(E.seg) + ' · ' + (quien === 'tu' ? 'Tú' : 'Instructor');
+  li.append(hora, nodo); ch.appendChild(li);
+  if (quien === 'inst' && !QUIETO) escribe(li, nodo, texto);
+  encuadra();
+}
+function mensaje(m) {
+  const texto = String(m && m.message != null ? m.message : '').replace(/\s+/g, ' ').trim(); if (!texto) return;
+  const quien = (m.role || (m.source === 'ai' ? 'agent' : 'user')) === 'agent' ? 'inst' : 'tu';
+  anota(quien, texto);
+  if (quien === 'tu' && E.fase === 'viva' && E.real !== 'speak') piensa(9000);
+}
+function corrige(c) {                    // si lo interrumpes, el instructor avisa hasta dónde alcanzó a decir
+  const antes = String(c && c.original_agent_response || '').replace(/\s+/g, ' ').trim(), ahoraT = String(c && c.corrected_agent_response || '').replace(/\s+/g, ' ').trim();
+  const li = [...document.querySelectorAll('#charla .inst')].reverse().find(x => x.dataset.texto === antes); if (!li || !ahoraT) return;
+  li.dataset.texto = ahoraT; li.lastChild.data = ahoraT;
+}
+function verAnterior(b) {                // abre o recoge lo que se dijo antes del intercambio en curso
+  const abierto = $('#charla').classList.toggle('todo');
+  b.setAttribute('aria-expanded', String(abierto)); $('#antesT').textContent = abierto ? 'Ocultar lo anterior' : 'Ver lo anterior';
+}
+
+// ---- conectar, hablar, colgar ----
+function lee(err, via) {                 // qué clase de falla fue, sin mostrar pases ni identificadores
+  const nombre = err && err.name || '', crudo = limpia(err && err.message || err || 'sin detalle').slice(0, 300);
+  let tipo = 'red';
+  if (/NotAllowed|Security|PermissionDenied/.test(nombre) || /permission denied|not allowed by the user agent/i.test(crudo)) tipo = 'permiso';
+  else if (/NotFound|DevicesNotFound|Overconstrained/.test(nombre)) tipo = 'sinmic';
+  else if (/NotReadable|TrackStart/.test(nombre)) tipo = 'ocupado';
+  return { via, tipo, crudo: (nombre && nombre !== 'Error' ? nombre + ': ' : '') + crudo };
+}
+function explica(fallos) {
+  const todo = fallos.map(f => f.via + ': ' + f.crudo).join(' · ');
+  const MIC = { permiso: ['No hay permiso para usar el micrófono', 'Permite el micrófono para este sitio en los ajustes del navegador, recarga la página y vuelve a intentar.'],
+    sinmic: ['No se encontró un micrófono', 'Conecta o activa un micrófono y vuelve a intentar.'],
+    ocupado: ['El micrófono está ocupado', 'Cierra otras llamadas o aplicaciones que lo estén usando y vuelve a intentar.'] };
+  let par = MIC[fallos[0].tipo];
+  if (!par) par = /\b429\b|limit|quota|exceeded|concurren/i.test(todo) ? ['Se alcanzó un límite de llamadas', 'Puede ser el tope de llamadas del día. Intenta más tarde.'] : ['No se pudo conectar con el instructor', 'Revisa tu conexión a internet y vuelve a intentar.'];
+  return { titulo: par[0], texto: par[1], detalle: todo };
+}
+function rechazo(r) {                    // el servidor de Veyra no dio el pase: por qué, y qué se muestra
+  Object.assign(E, { fase: 'reposo', vista: 'inicio', sesion: '', error: null });
+  const e = r.estado, pone = (titulo, texto) => { E.error = { titulo, texto, detalle: '' }; };
+  if (e === 'no_minutes' || e === 'forbidden' || e === 'session' || e === 'not_configured') recibe(r);   // la portada, o la pantalla de la cuenta, ya lo dicen
+  else if (e === 'busy') { recibe(r); pone('Hay otra llamada abierta con esta cuenta', 'Cuelga la otra llamada, o espera a que termine, y vuelve a intentar.'); }
+  else if (e === 'too_many') pone('Demasiadas llamadas seguidas', 'Espera unos minutos y vuelve a intentar.');
+  else if (e === 'module_unavailable') pone('Este ejercicio no está disponible', 'Vuelve a intentar más tarde.');
+  else if (e === 'red') pone('No hay conexión', 'Revisa tu conexión a internet y vuelve a intentar.');
+  else pone('No se pudo abrir la llamada', 'El servidor de voz no respondió. Vuelve a intentar en un momento.');
+  pinta();
+}
+function opciones(via, k, pase) {        // lo que se le pide al SDK; cada aviso solo cuenta si es de la llamada en curso
+  const mio = f => (...a) => { if (k === E.k) f(...a); };
+  return { ...(via === 'webrtc' ? { conversationToken: pase } : { signedUrl: pase }), connectionType: via, stripAudioTags: true,
+    onConnect: mio(d => conectado(d && d.conversationId, via)),
+    onDisconnect: mio(d => { if (E.fase === 'viva') termina(d || { reason: 'error', message: 'sin detalle' }); else reg('cierre antes de conectar: ' + (d && d.reason)); }),
+    onModeChange: mio(d => modo(d && d.mode)),
+    onMessage: mio(mensaje),
+    onAgentResponseCorrection: mio(corrige),
+    onInterruption: mio(interrumpe),
+    onStatusChange: mio(d => reg('estado: ' + (d && d.status))),
+    onError: mio((msg, ctx) => reg('error: ' + msg + (ctx && ctx.errorType ? ' (' + ctx.errorType + ')' : ''))),
+    onDebug: mio(d => { const t = d && typeof d.type === 'string' ? d.type.slice(0, 60) : ''; if (t && t !== 'tentative_agent_response' && !E.notas.has(t) && E.notas.size < 12) { E.notas.add(t); reg('nota: ' + t); } }) };   // cada clase de nota, una vez por llamada
+}
+const suelta = sesion => { if (sesion) puerta({ action: 'end', session: sesion }).catch(() => {}); };   // ese pase ya no se va a usar: se le avisa al servidor
+async function empezar() {
+  if (E.fase === 'conecta' || E.fase === 'viva' || C.estado !== 'lista') return;
+  E.error = null;
+  const falla = (titulo, texto) => { E.fase = 'reposo'; E.vista = 'inicio'; E.error = { titulo, texto, detalle: '' }; reg('no se pudo empezar: ' + titulo); pinta(); };
+  if (!CLIENTE || !CLIENTE.Conversation) return falla(SIN_SDK.titulo, SIN_SDK.texto);
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return falla('Aquí no se puede usar el micrófono', 'Abre la página en Safari o en Chrome, con https.');
+  const k = ++E.k; C.vez++;
+  clearTimeout(E.tPiensa); clearTimeout(E.tGracia);
+  Object.assign(E, { fase: 'conecta', vista: 'llamada', real: 'listen', piensa: false, gracia: false, corte: false, convId: '', usada: '', sesion: '', cap: 0, motivo: '', avisado: false, fin: null, conv: null, notas: new Set(), seg: 0, picoMic: 0, picoVoz: 0, medida: false, simulada: false, tope: 0, desde: 0 });
+  pinta(); reg('—— llamada nueva ——');
+  const fallos = [];
+  for (const via of (E.via === 'auto' ? ['webrtc', 'websocket'] : [E.via])) {
+    reg('pidiendo el pase por ' + via); E.usada = via; pintaDiag();
+    const r = await puerta({ action: 'start', module: MODULO, via });
+    if (k !== E.k) { if (r.estado === 'ok') suelta(r.datos.session); return; }   // se canceló mientras llegaba el pase
+    if (r.estado !== 'ok') { reg('el servidor no dio el pase: ' + r.estado); return rechazo(r); }
+    cuenta(r.datos);
+    const sesion = r.datos.session, pase = via === 'webrtc' ? r.datos.token : r.datos.signed_url;
+    if (typeof sesion !== 'string' || typeof pase !== 'string' || !pase) { suelta(sesion); fallos.push({ via, tipo: 'red', crudo: 'el pase llegó incompleto' }); continue; }
+    E.sesion = sesion; E.cap = entero(r.datos.cap_seconds);
+    reg('conectando por ' + via);
+    let conv = null;
+    try { conv = await CLIENTE.Conversation.startSession(opciones(via, k, pase)); }
+    catch (err) {
+      suelta(sesion);
+      if (k !== E.k) return;              // se canceló mientras conectaba
+      const f = lee(err, via); fallos.push(f); reg('no conectó por ' + via + ': ' + f.crudo);
+      if (f.tipo !== 'red') { E.mic = f.tipo === 'permiso' ? 'sin permiso' : f.tipo === 'sinmic' ? 'no se encontró' : 'ocupado'; break; }   // sin micrófono, la otra vía tampoco sirve
+      continue;
+    }
+    if (k !== E.k) { try { await conv.endSession(); } catch (_) {} suelta(sesion); return; }   // se canceló: la llamada que alcanzó a abrirse se cierra
+    E.mic = 'permitido';
+    if (E.fase === 'viva') E.conv = conv;
+    pintaDiag(); return;
+  }
+  if (k !== E.k) return;
+  E.fase = 'reposo'; E.vista = 'inicio'; E.error = explica(fallos); pinta();
+}
+function conectado(id, via) {
+  Object.assign(E, { fase: 'viva', convId: id || '', usada: via, t0: performance.now(), seg: 0 });
+  $('#estado').classList.remove('espera'); $('#estadoT').textContent = 'En llamada';
+  const b = $('#colgar'); b.textContent = 'Colgar'; b.className = 'btn rojo';
+  $('#nota').textContent = 'Habla cuando el orbe diga ESCUCHANDO. ' + (E.cap && E.cap < C.tope ? 'Te quedan ' + dur(E.cap) + ' de voz: al llegar ahí, la llamada se corta.' : 'La llamada se corta sola a los ' + dur(C.tope) + '.');
+  $('#nivel').hidden = false;
+  if (E.real === 'speak') aplica(); else piensa(5000);
+  clearInterval(E.tic); E.tic = setInterval(tic, 200);
+  vivo.textContent = 'Llamada conectada.';
+  reg('conectado por ' + via + ' · llamada ' + (id || 'sin identificador'));
+}
+function tic() {                         // el reloj, los niveles de sonido y el saldo
+  if (E.fase !== 'viva') return;
+  const s = Math.floor((performance.now() - E.t0) / 1000), cambio = s !== E.seg; E.seg = s;
+  const r = $('#reloj'); if (r) r.textContent = mmss(s);
+  if (E.conv) { try {
+    const a = +E.conv.getInputVolume() || 0, b = +E.conv.getOutputVolume() || 0;
+    if (a > E.picoMic) E.picoMic = a; if (b > E.picoVoz) E.picoVoz = b;
+    const i = $('#nivelI'); if (i) i.style.transform = 'scaleX(' + Math.min(1, a * 2.2).toFixed(2) + ')';
+  } catch (_) {} }
+  if (E.cap && E.cap < C.tope) {         // el saldo no alcanza para una llamada completa: la página cuelga cuando se acaba
+    if (E.cap - s <= 30 && !E.avisado) { E.avisado = true; aviso('Te quedan ' + dur(Math.max(1, E.cap - s)) + ' de voz.'); }
+    if (s >= E.cap && !E.motivo) { E.motivo = 'saldo'; reg('se acabó el saldo'); colgar(); }
+  }
+  if (cambio && s % 2 === 0) pintaDiag();
+}
+function colgar() {
+  if (E.fase === 'conecta') { E.k++; E.fase = 'reposo'; E.vista = 'inicio'; reg('cancelado antes de conectar'); return pinta(); }
+  if (E.fase !== 'viva') return;
+  const k = E.k, b = $('#colgar'); if (b) b.disabled = true;
+  reg('colgar');
+  try { const p = E.conv && E.conv.endSession(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  clearTimeout(E.tCuelga); E.tCuelga = setTimeout(() => { if (k === E.k && E.fase === 'viva') termina({ reason: 'user' }); }, 3500);   // por si el aviso de cierre no llega
+}
+function termina(d) {
+  if (E.fase !== 'viva') return;
+  clearInterval(E.tic); clearTimeout(E.tPiensa); clearTimeout(E.tGracia); clearTimeout(E.tCuelga);
+  const error = d.reason === 'error', tope = error && d.context && d.context.type === 'max_duration_exceeded';
+  const quien = E.motivo === 'saldo' ? 'Se acabaron tus minutos de voz.' : d.reason === 'user' ? 'Colgaste tú.' : d.reason === 'agent' ? 'Colgó el instructor.' : tope ? 'Se cumplió el tiempo máximo de la llamada.' : 'La llamada se cortó.';
+  Object.assign(E, { fase: 'fin', real: 'listen', piensa: false, gracia: false, conv: null, fin: { seg: E.seg, quien, detalle: error && !tope ? limpia(d.message || '') : '' } });
+  aplica();
+  $('#estado').classList.add('fin'); $('#estadoT').textContent = 'La llamada terminó';
+  $('#barra').classList.add('fin'); $('#nivel').hidden = true; $('#antes').hidden = true; $('#pie').hidden = true;
+  $('#charla').classList.add('todo'); document.querySelectorAll('#charla [data-antes]').forEach(li => li.removeAttribute('data-antes'));   // todo lo dicho queda a la vista, para repasarlo
+  const cola = $('#cola');
+  cola.innerHTML = `<section class="tarjeta"><h2>La llamada terminó</h2><p>Duró <b>${mmss(E.fin.seg)}</b>. ${esc(quien)}</p>${E.fin.detalle ? `<p class="tec">${esc(E.fin.detalle)}</p>` : ''}
+    <p class="saldo" id="cobro" role="status">Calculando lo que se descuenta…</p>
+    ${E.convId ? `<p class="mini">Llamada: ${esc(E.convId)}</p>` : ''}<button type="button" class="btn" data-accion="empezar">Llamar de nuevo</button></section>`;
+  cola.scrollIntoView({ block: 'end', behavior: QUIETO ? 'auto' : 'smooth' });
+  vivo.textContent = 'La llamada terminó. ' + quien;
+  reg('fin: ' + quien + (E.fin.detalle ? ' ' + E.fin.detalle : '') + ' Duró ' + mmss(E.fin.seg) + '.');
+  cobra(E.sesion, E.k);
+}
+async function cobra(sesion, k) {        // el servidor averigua cuánto duró la llamada y lo descuenta; aquí solo se muestra
+  const mia = () => k === E.k && E.fase === 'fin';
+  let r = await puerta({ action: 'end', session: sesion });
+  for (let i = 0; i < 6 && mia() && r.estado === 'ok' && r.datos.ended && r.datos.ended.state === 'pending'; i++) {   // el servidor de voz tarda unos segundos en cerrar la llamada
+    await new Promise(f => setTimeout(f, 2500));
+    if (mia()) r = await puerta({ action: 'end', session: sesion });
+  }
+  const f = r.estado === 'ok' && r.datos.ended ? r.datos.ended : null;
+  if (f) cuenta(r.datos);
+  const d = f ? entero(f.seconds) : 0, c = f ? entero(f.charged_seconds) : 0, queda = C.saldo ? ` Te quedan <b>${dur(C.saldo)}</b> de voz.` : ' No te quedan minutos de voz.';
+  const texto = !f ? 'No pudimos confirmar el descuento ahora. Se aplica la próxima vez que abras esta página.'
+    : f.state === 'settled' ? (c ? `Se descontaron <b>${dur(c)}</b>.` : 'No se descontó nada.') + queda + (d > c ? ' La llamada duró más que tu saldo.' : '')
+    : f.state === 'pending' ? 'El servidor de voz todavía está cerrando la llamada. El descuento aparece en unos minutos en «Tus últimas llamadas».'
+    : 'No se descontó nada: la llamada no quedó registrada en el servidor de voz.' + queda;
+  reg('descuento: ' + (f ? f.state + (f.state === 'settled' ? ' · ' + c + ' s de ' + d + ' s' : '') : 'sin confirmar (' + r.estado + ')'));
+  if (!mia()) return;
+  const p = $('#cobro'); if (p) p.innerHTML = texto;
+  const otra = $('#cola [data-accion="empezar"]');   // sin saldo para otra llamada, el botón lleva a la portada en vez de pedir un pase que no hay
+  if (f && otra && C.saldo < C.min) { otra.textContent = 'Volver al inicio'; otra.dataset.accion = 'inicio'; otra.className = 'btn sec'; }
+  if (r.estado === 'forbidden' || r.estado === 'session') { recibe(r); pintaCuenta(); }
+}
+function copiar() {
+  const manual = () => { const s = getSelection(), r = document.createRange(); r.selectNodeContents($('#diag')); s.removeAllRanges(); s.addRange(r); aviso('Quedó seleccionado: cópialo desde el menú.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(diagnostico()).then(() => aviso('Diagnóstico copiado.'), manual); else manual();
+}
+
+// ---- entrar y salir ----
+async function entrar() {
+  const correo = $('#correo').value.trim(), clave = $('#clave').value, b = $('#entrar'), m = $('#msj');
+  if (!correo || !clave) { m.textContent = 'Escribe tu correo y tu contraseña.'; return; }
+  b.disabled = true; b.textContent = 'Entrando…'; m.textContent = '';
+  let error = null;
+  try { error = (await db.auth.signInWithPassword({ email: correo, password: clave })).error; } catch (_) { error = { status: 0 }; }
+  if (error) {
+    const red = !error.status || error.name === 'AuthRetryableFetchError';
+    if (b.isConnected) { b.disabled = false; b.textContent = 'Entrar'; $('#clave').value = ''; m.textContent = red ? 'No hay conexión. Vuelve a intentar.' : 'Revisa tu correo y tu contraseña.'; }
+    return reg('no entró: ' + (red ? 'sin conexión' : 'correo o contraseña'));
+  }
+  C.msj = ''; reg('entró con su cuenta'); revisa();
+}
+async function salir() {
+  if (E.fase === 'conecta' || E.fase === 'viva') return aviso('Cuelga la llamada antes de cerrar la sesión.');
+  C.vez++; E.k++;
+  try { await db.auth.signOut({ scope: 'local' }); } catch (_) {}   // solo cierra la sesión de este navegador; no saca la cuenta de la app
+  Object.assign(C, { estado: 'entrada', uid: '', correo: '', token: '', msj: '', saldo: 0, pendientes: 0, historial: [], puerta: 'sin consultar' });
+  Object.assign(E, { fase: 'reposo', vista: 'inicio', error: null, sesion: '', convId: '' });
+  reg('cerró la sesión'); pinta();
+}
+
+document.addEventListener('submit', ev => { if (ev.target.id === 'entrada') { ev.preventDefault(); if (db) entrar(); } });
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.via) {
+    E.via = b.dataset.via; document.querySelectorAll('[data-via]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    reg('vía elegida: ' + E.via); if (E.fase === 'conecta' || E.fase === 'viva') aviso('Se usa desde la próxima llamada.');
+    return;
+  }
+  switch (b.dataset.accion) {
+    case 'empezar': return void empezar();
+    case 'colgar': return colgar();
+    case 'antes': return verAnterior(b);
+    case 'copiar': return copiar();
+    case 'revisar': return void revisa();
+    case 'inicio': Object.assign(E, { fase: 'reposo', vista: 'inicio', error: null }); return pinta();
+    case 'salir': return void salir();
+    case 'recargar': return location.reload();
+  }
+});
+const alto = () => document.documentElement.style.setProperty('--top', $('.top').offsetHeight + 'px');
+addEventListener('resize', () => { alto(); NEXUS.repinta(); });
+// Al cerrar la página, la llamada no se queda abierta, y el servidor recibe el aviso aunque la página ya se esté yendo.
+addEventListener('pagehide', () => {
+  if (E.conv) { try { E.conv.endSession(); } catch (_) {} }
+  if (E.sesion && C.token && (E.fase === 'conecta' || E.fase === 'viva')) {
+    try { fetch(PUERTA, { method: 'POST', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'application/json', apikey: APP_KEY, Authorization: 'Bearer ' + C.token }, body: JSON.stringify({ action: 'end', session: E.sesion }) }).catch(() => {}); } catch (_) {}
+  }
+});
+// Al volver a la página, el saldo se actualiza (por si hubo una llamada en otro dispositivo), sin tocar lo que hay en pantalla.
+let ultima = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || C.estado !== 'lista' || E.fase === 'conecta' || E.fase === 'viva' || Date.now() - ultima < 15000) return;
+  ultima = Date.now(); revisa(true);
+});
+// Si la sesión se cierra o cambia en otra pestaña, esta página no sigue con la cuenta anterior.
+if (db) db.auth.onAuthStateChange((evento, sesion) => {
+  C.token = sesion ? sesion.access_token : '';
+  if (!C.uid || (sesion && sesion.user.id === C.uid)) return;
+  setTimeout(() => {
+    if (E.conv) { try { E.conv.endSession(); } catch (_) {} }
+    C.vez++; E.k++; clearInterval(E.tic);
+    Object.assign(C, { estado: 'entrada', uid: '', correo: '', msj: 'Tu sesión cambió. Vuelve a entrar.', historial: [] });
+    Object.assign(E, { fase: 'reposo', vista: 'inicio', error: null, conv: null });
+    reg('la sesión cambió'); pinta();
+  }, 0);
+});
+$('#cajaDiag').addEventListener('toggle', pintaDiag);
+
+alto(); pinta(); revisa();
+document.documentElement.dataset.listo = '1';
+</script>
+</body>
+</html>
