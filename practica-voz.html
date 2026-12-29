@@ -110,6 +110,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .ej>span::before{content:"";position:absolute;left:15px;top:15px;width:16px;height:16px;border:1px solid var(--muted);border-radius:50%}
 .ej b{display:block;font-weight:400;line-height:1.35}
 .ej small{display:block;margin-top:3px;font-size:12px;line-height:1.5;color:var(--muted)}
+.ej .azar{position:absolute;right:14px;top:14px;width:18px;height:18px;fill:none;stroke:var(--acc);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .ej input:checked+span{border-color:var(--acc2);background:var(--velo)}
 .ej input:checked+span b{font-weight:500;color:var(--acc2)}
 .ej input:checked+span::before{border-color:var(--acc2);background:radial-gradient(circle,var(--acc2) 0 4px,transparent 4.6px)}
@@ -203,20 +204,22 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 // con la cuenta Veyra, le pide el pase de UNA conversación y, al terminar, le avisa para que descuente lo que duró. La duración
 // que cuenta es la del servidor de voz, no la de esta página. Aquí no hay claves con privilegios ni el identificador del
 // instructor: solo la dirección de la app y su llave pública, las mismas del resto del sitio.
-const PAGINA = 'práctica 2 · 29 dic 2026', SDKV = '1.45.0', SBV = '2.112.2';
+const PAGINA = 'práctica 3 · 29 dic 2026', SDKV = '1.45.0', SBV = '2.112.2';
 const APP_URL = 'https://ogdncxrhdnnpphvuhvpf.supabase.co';
 const APP_KEY = 'sb_publishable_sMiuK0h-FlN0LKyiEmgRWQ_oY9MTGvL';
 const PUERTA = APP_URL + '/functions/v1/copiloto-sesion';
 // Los ejercicios que esta página sabe nombrar, en el orden del POH. Cuáles puede usar la cuenta lo dice el servidor: aquí solo está cómo
 // se llaman y qué listas trae cada uno. Si el servidor manda uno que no está aquí, sale al final, con el título que mande el servidor.
+// Cada lista: su número en la hoja de memory items, cuántos pasos tiene y su título. Los pasos no están en esta página.
 const EJERCICIOS = [
-  { code: 'sr20-memory-items', nombre: 'Falla de motor y CAPS', listas: ['Engine Failure On Takeoff - Low Altitude', 'Engine Failure In Flight', 'CAPS Deployment'] },
-  { code: 'sr20-sin-motor', nombre: 'Reencendido, aterrizaje y amerizaje', listas: ['Engine Airstart', 'Emergency Landing w/o Power', 'Ditching'] },
-  { code: 'sr20-fuego-en-vuelo', nombre: 'Fuego en vuelo', listas: ['Cabin Fire In Flight', 'Engine Fire In Flight', 'Wing Fire In Flight'] },
-  { code: 'sr20-emergencias-en-tierra', nombre: 'Emergencias en tierra', listas: ['Engine Fire During Start', 'Emergency Engine Shutdown On Ground', 'Emergency Ground Egress'] },
-  { code: 'sr20-descenso-y-avionica', nombre: 'Descenso de emergencia y aviónica', listas: ['Emergency Descent', 'AHRS Failure', 'ADC Failure'] },
-  { code: 'sr20-barrena-y-espiral', nombre: 'Barrena y espiral', listas: ['Inadvertent Spin Entry', 'SPIN SPIN SPIN Warning', 'Inadvertent Spiral Dive During IMC Flight'] },
+  { code: 'sr20-memory-items', nombre: 'Falla de motor y CAPS', listas: [[1, 5, 'Engine Failure On Takeoff - Low Altitude'], [2, 6, 'Engine Failure In Flight'], [18, 2, 'CAPS Deployment']] },
+  { code: 'sr20-sin-motor', nombre: 'Reencendido, aterrizaje y amerizaje', listas: [[3, 6, 'Engine Airstart'], [9, 8, 'Emergency Landing w/o Power'], [10, 3, 'Ditching']] },
+  { code: 'sr20-fuego-en-vuelo', nombre: 'Fuego en vuelo', listas: [[4, 2, 'Cabin Fire In Flight'], [5, 7, 'Engine Fire In Flight'], [6, 6, 'Wing Fire In Flight']] },
+  { code: 'sr20-emergencias-en-tierra', nombre: 'Emergencias en tierra', listas: [[7, 6, 'Engine Fire During Start'], [16, 5, 'Emergency Engine Shutdown On Ground'], [17, 3, 'Emergency Ground Egress']] },
+  { code: 'sr20-descenso-y-avionica', nombre: 'Descenso de emergencia y aviónica', listas: [[8, 3, 'Emergency Descent'], [11, 3, 'AHRS Failure'], [12, 3, 'ADC Failure']] },
+  { code: 'sr20-barrena-y-espiral', nombre: 'Barrena y espiral', listas: [[13, 1, 'Inadvertent Spin Entry'], [14, 1, 'SPIN SPIN SPIN Warning'], [15, 3, 'Inadvertent Spiral Dive During IMC Flight']] },
 ];
+const AZAR = { code: 'sr20-aleatorio', nombre: 'Aleatorio', nota: 'Tres listas al azar de las 18. No se repiten hasta que salgan todas.' };   // va de primero
 const RECUERDA = 'veyra-voz-ejercicio';   // el último ejercicio que escogiste en este navegador
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -268,13 +271,39 @@ window.VEYRA={setState:NEXUS.setState,configure:NEXUS.configure,getState:NEXUS.g
 const orbe = () => '<div class="orbe" aria-hidden="true"><canvas></canvas></div>';
 
 // ================= los ejercicios =================
-const ficha = code => EJERCICIOS.find(e => e.code === code);
-const puesto = code => { const i = EJERCICIOS.findIndex(e => e.code === code); return i < 0 ? EJERCICIOS.length : i; };
+const ficha = code => code === AZAR.code ? AZAR : EJERCICIOS.find(e => e.code === code);
+const puesto = code => { const i = EJERCICIOS.findIndex(e => e.code === code); return code === AZAR.code ? -1 : i < 0 ? EJERCICIOS.length : i; };
 const nombre = code => { const f = ficha(code), m = C.modulos.find(x => x.code === code); return f ? f.nombre : m && typeof m.title === 'string' && m.title || 'Otro ejercicio'; };
 const recordado = () => { try { return localStorage.getItem(RECUERDA) || ''; } catch (_) { return ''; } };   // algunos navegadores no dejan guardar: la página sigue igual
+const FLECHAS = '<svg class="azar" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c2.2 0 3.6 1 4.7 2.8l2.6 4.4c1.1 1.8 2.5 2.8 4.7 2.8h3m-3-3 3 3-3 3M3 17h3c2.2 0 3.6-1 4.7-2.8M13.3 9.8C14.4 8 15.8 7 18 7h3m-3-3 3 3-3 3"/></svg>';
+const opcion = m => { const f = ficha(m.code); return `<label class="ej"><input type="radio" name="ej" value="${esc(m.code)}"${m.code === C.modulo ? ' checked' : ''}><span><b>${esc(nombre(m.code))}</b>${f ? `<small>${esc(f.nota || f.listas.map(l => l[2]).join(' · '))}</small>` : ''}${f === AZAR ? FLECHAS : ''}</span></label>`; };
 // El instructor manda su texto como se dice, para que la voz lo pronuncie bien; en pantalla va como se escribe.
 const SIGLAS = [[/ese erre veinte/gi, 'SR20'], [/pe o hache/gi, 'POH'], [/pi-ef-di/gi, 'PFD'], [/éi-jars/gi, 'AHRS'], [/éi-dars/gi, 'ADAHRS'], [/vi-en-i/gi, 'VNE'], [/ai-em-si/gi, 'IMC']];
 const escrito = t => SIGLAS.reduce((s, [dicho, sigla]) => s.replace(dicho, sigla), t);
+
+// ================= al azar =================
+// El ejercicio aleatorio reparte las 18 listas en seis tandas de tres y las va pidiendo: ninguna se repite hasta que salen todas. Ninguna tanda
+// pasa de 16 pasos, para que alcance el tiempo de la llamada, ni junta las dos de barrena, que tienen la misma respuesta. Al instructor se le
+// mandan solo los números de las tres. Una tanda se gasta cuando la llamada conecta: si no conectó, sigue siendo la próxima.
+const LISTAS = EJERCICIOS.flatMap(e => e.listas), lista = n => LISTAS.find(l => l[0] === n);
+const cabe = t => Array.isArray(t) && t.length === 3 && new Set(t).size === 3 && t.every(lista) && t.reduce((s, n) => s + lista(n)[1], 0) <= 16 && !(t.includes(13) && t.includes(14));
+const TANDAS = 'veyra-voz-al-azar', AZ = { quedan: [], ultima: [] };   // también en memoria, por si el navegador no deja guardar
+function reparte() {
+  let t, vez = 0;
+  do {
+    const n = LISTAS.map(l => l[0]);
+    for (let i = n.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [n[i], n[j]] = [n[j], n[i]]; }
+    t = [0, 3, 6, 9, 12, 15].map(i => n.slice(i, i + 3));
+  } while (++vez < 5000 && !(t.every(cabe) && !t[0].some(n => AZ.ultima.includes(n))));   // la primera de la vuelta nueva no trae las que acaban de salir
+  return t;
+}
+function guardaTandas() { try { localStorage.setItem(TANDAS, JSON.stringify(AZ)); } catch (_) {} }
+function tandaSiguiente() {
+  try { const d = JSON.parse(localStorage.getItem(TANDAS)); if (d && Array.isArray(d.quedan) && d.quedan.every(cabe) && Array.isArray(d.ultima)) Object.assign(AZ, { quedan: d.quedan, ultima: d.ultima }); } catch (_) {}
+  if (!AZ.quedan.length) { AZ.quedan = reparte(); guardaTandas(); }
+  return AZ.quedan[0];
+}
+function gastaTanda() { AZ.ultima = AZ.quedan.shift() || []; guardaTandas(); }
 
 // ================= la cuenta =================
 // estado: cargando · sinlib (no cargó el programa de cuentas) · entrada (falta entrar) · cerrada (la cuenta no tiene la voz)
@@ -287,8 +316,9 @@ const C = { modulos: [], modulo: '', estado: 'cargando', uid: '', correo: '', to
 // piensa: ya contestaste y el instructor todavía no habla.  gracia: acaba de callar; el orbe espera un momento antes de pasar a escuchar.
 // medida: el navegador deja medir la voz del instructor.  simulada: no deja, y el orbe late a ritmo de habla.
 // sesion: el registro de esta llamada en el servidor de Veyra.  cap: hasta cuántos segundos puede durar (lo que quede de saldo, o el tope).
+// tanda: en el ejercicio aleatorio, las tres listas de esta llamada.  nueva: es una tanda sin estrenar, y se gasta al conectar.
 // cierre: 0 el ejercicio sigue · 1 el instructor empezó a dar el resultado · 2 dijo la frase de cierre.  calla: desde cuándo está en silencio.
-const E = { vista: 'inicio', fase: 'reposo', k: 0, conv: null, via: 'auto', usada: '', convId: '', sesion: '', cap: 0, motivo: '', avisado: false, cierre: 0, cierreT: 0, cierreMin: 0, cierreMax: 0, calla: 0, t0: 0, seg: 0, real: 'listen', piensa: false, gracia: false, corte: false, medida: false, simulada: false, tope: 0, desde: 0, rotulo: '', error: null, fin: null, notas: new Set(), mic: 'sin probar', picoMic: 0, picoVoz: 0, tic: 0, tPiensa: 0, tGracia: 0, tCuelga: 0 };
+const E = { vista: 'inicio', fase: 'reposo', k: 0, conv: null, via: 'auto', usada: '', convId: '', sesion: '', cap: 0, motivo: '', avisado: false, tanda: [], nueva: false, cierre: 0, cierreT: 0, cierreMin: 0, cierreMax: 0, calla: 0, t0: 0, seg: 0, real: 'listen', piensa: false, gracia: false, corte: false, medida: false, simulada: false, tope: 0, desde: 0, rotulo: '', error: null, fin: null, notas: new Set(), mic: 'sin probar', picoMic: 0, picoVoz: 0, tic: 0, tPiensa: 0, tGracia: 0, tCuelga: 0 };
 const REG = [];                          // registro corto de lo que pasó, para el diagnóstico
 // Nada que sirva para llamar o para entrar sale en pantalla ni en el diagnóstico: pases, instructor, correos.
 const limpia = s => String(s).replace(/eyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '(pase)').replace(/cvtkn_[A-Za-z0-9_-]+/g, '(pase)')
@@ -298,7 +328,7 @@ function diagnostico() {
   return ['Veyra · práctica de voz · ' + PAGINA, 'SDK de voz: @elevenlabs/client ' + SDKV + (CLIENTE ? ' (cargado de cdn.jsdelivr.net)' : ' (no cargó)'),
     'Cuentas: @supabase/supabase-js ' + SBV + (db ? ' (cargado de cdn.jsdelivr.net)' : ' (no cargó)'), 'Dirección: ' + location.origin + location.pathname, 'Navegador: ' + navigator.userAgent,
     'Cuenta: ' + (C.uid ? 'con sesión' : 'sin sesión') + ' · ' + C.estado, 'Servidor de Veyra: última respuesta «' + C.puerta + '» · saldo ' + C.saldo + ' s · por descontar ' + C.pendientes,
-    'Ejercicio: ' + (C.modulo || '—') + ' · disponibles: ' + C.modulos.length, 'Micrófono: ' + E.mic, 'Vía elegida: ' + E.via + (E.usada ? ' · usada: ' + E.usada : ''), 'Llamada: ' + (E.convId || '—') + (E.sesion ? ' · registro ' + E.sesion : ''),
+    'Ejercicio: ' + (C.modulo || '—') + (E.tanda.length ? ' · listas ' + E.tanda.join(', ') : '') + ' · disponibles: ' + C.modulos.length, 'Micrófono: ' + E.mic, 'Vía elegida: ' + E.via + (E.usada ? ' · usada: ' + E.usada : ''), 'Llamada: ' + (E.convId || '—') + (E.sesion ? ' · registro ' + E.sesion : ''),
     'Niveles más altos (0 a 1): micrófono ' + E.picoMic.toFixed(2) + ' · instructor ' + E.picoVoz.toFixed(2),
     'Orbe al hablar: ' + (QUIETO ? 'quieto (el dispositivo pide reducir movimiento)' : E.medida ? 'late con la voz medida' : E.simulada ? 'late a ritmo de habla (este navegador no deja medir la voz)' : 'sin datos todavía'), 'Registro:', ...(REG.length ? REG : ['(vacío)'])].join('\n');
 }
@@ -329,7 +359,7 @@ function cuenta(datos) {                 // lo que el servidor dice de la cuenta
   if (!ms.length) return false;
   C.modulos = ms.sort((a, b) => puesto(a.code) - puesto(b.code) || (a.code < b.code ? -1 : 1));
   const hay = code => ms.some(m => m.code === code);
-  if (!hay(C.modulo)) C.modulo = hay(recordado()) ? recordado() : ms[0].code;
+  if (!hay(C.modulo)) C.modulo = hay(recordado()) ? recordado() : (ms.find(m => m.code !== AZAR.code) || ms[0]).code;   // la primera vez, el primero de la lista y no el aleatorio
   Object.assign(C, { min: entero(datos.min_seconds) || 30, pendientes: entero(datos.pending), historial: Array.isArray(datos.history) ? datos.history.filter(h => h && typeof h.module === 'string').slice(0, 5) : [] });
   delEscogido(); pintaCuenta(); return true;
 }
@@ -436,7 +466,7 @@ const VISTAS = {
 
   inicio: (er = CLIENTE ? E.error : SIN_SDK) => portada('Memory items del SR20, <em>en voz alta</em>', (varios() ? 'Escoge un ejercicio y habla con el instructor virtual.' : 'Vas a hablar con el instructor virtual.') + ' Te da tres situaciones de emergencia y tú dices de memoria los memory items de cada una, como en tu lista de chequeo.',
     `${er ? caja(er) : ''}
-    ${!CLIENTE ? `<button type="button" class="btn" data-accion="recargar">Recargar la página</button>` : `${varios() ? `<section class="tarjeta"><fieldset class="ejs" id="ejs"><legend>Escoge el ejercicio</legend>${C.modulos.map(m => { const f = ficha(m.code); return `<label class="ej"><input type="radio" name="ej" value="${esc(m.code)}"${m.code === C.modulo ? ' checked' : ''}><span><b>${esc(nombre(m.code))}</b>${f ? `<small>${esc(f.listas.join(' · '))}</small>` : ''}</span></label>`; }).join('')}</fieldset></section>` : ''}
+    ${!CLIENTE ? `<button type="button" class="btn" data-accion="recargar">Recargar la página</button>` : `${varios() ? `<section class="tarjeta"><fieldset class="ejs" id="ejs"><legend>Escoge el ejercicio</legend>${C.modulos.map(opcion).join('')}</fieldset></section>` : ''}
     <section class="tarjeta" id="resumen">${resumen()}</section>
     <div class="pie-ll" id="arranque">${arranque()}</div>`}`),
 
@@ -570,6 +600,7 @@ function rechazo(r) {                    // el servidor de Veyra no dio el pase:
 function opciones(via, k, pase) {        // lo que se le pide al SDK; cada aviso solo cuenta si es de la llamada en curso
   const mio = f => (...a) => { if (k === E.k) f(...a); };
   return { ...(via === 'webrtc' ? { conversationToken: pase } : { signedUrl: pase }), connectionType: via, stripAudioTags: true,
+    ...(E.tanda.length ? { dynamicVariables: { lista_uno: String(E.tanda[0]), lista_dos: String(E.tanda[1]), lista_tres: String(E.tanda[2]) } } : {}),
     onConnect: mio(d => conectado(d && d.conversationId, via)),
     onDisconnect: mio(d => { if (E.fase === 'viva') termina(d || { reason: 'error', message: 'sin detalle' }); else reg('cierre antes de conectar: ' + (d && d.reason)); }),
     onModeChange: mio(d => modo(d && d.mode)),
@@ -581,16 +612,18 @@ function opciones(via, k, pase) {        // lo que se le pide al SDK; cada aviso
     onDebug: mio(d => { const t = d && typeof d.type === 'string' ? d.type.slice(0, 60) : ''; if (t && t !== 'tentative_agent_response' && !E.notas.has(t) && E.notas.size < 12) { E.notas.add(t); reg('nota: ' + t); } }) };   // cada clase de nota, una vez por llamada
 }
 const suelta = sesion => { if (sesion) puerta({ action: 'end', session: sesion }).catch(() => {}); };   // ese pase ya no se va a usar: se le avisa al servidor
-async function empezar() {
+async function empezar(mismas) {         // «mismas»: el ejercicio aleatorio, con las tres listas de la llamada anterior
   if (E.fase === 'conecta' || E.fase === 'viva' || C.estado !== 'lista') return;
   E.error = null;
   const falla = (titulo, texto) => { E.fase = 'reposo'; E.vista = 'inicio'; E.error = { titulo, texto, detalle: '' }; reg('no se pudo empezar: ' + titulo); pinta(); };
   if (!CLIENTE || !CLIENTE.Conversation) return falla(SIN_SDK.titulo, SIN_SDK.texto);
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return falla('Aquí no se puede usar el micrófono', 'Abre la página en Safari o en Chrome, con https.');
   const k = ++E.k; C.vez++;
+  const azar = C.modulo === AZAR.code, repite = azar && mismas === true && E.tanda.length === 3;
+  Object.assign(E, { tanda: repite ? E.tanda : azar ? tandaSiguiente() : [], nueva: azar && !repite });
   clearTimeout(E.tPiensa); clearTimeout(E.tGracia);
   Object.assign(E, { fase: 'conecta', vista: 'llamada', real: 'listen', piensa: false, gracia: false, corte: false, convId: '', usada: '', sesion: '', cap: 0, motivo: '', avisado: false, cierre: 0, cierreT: 0, cierreMin: 0, cierreMax: 0, calla: 0, fin: null, conv: null, notas: new Set(), seg: 0, picoMic: 0, picoVoz: 0, medida: false, simulada: false, tope: 0, desde: 0 });
-  pinta(); reg('—— llamada nueva · ' + C.modulo + ' ——');
+  pinta(); reg('—— llamada nueva · ' + C.modulo + (E.tanda.length ? ' · listas ' + E.tanda.join(', ') : '') + ' ——');
   const fallos = [];
   for (const via of (E.via === 'auto' ? ['webrtc', 'websocket'] : [E.via])) {
     reg('pidiendo el pase por ' + via); E.usada = via; pintaDiag();
@@ -621,6 +654,7 @@ async function empezar() {
 }
 function conectado(id, via) {
   Object.assign(E, { fase: 'viva', convId: id || '', usada: via, t0: performance.now(), seg: 0 });
+  if (E.nueva) { E.nueva = false; gastaTanda(); }
   $('#estado').classList.remove('espera'); $('#estadoT').textContent = 'En llamada';
   const b = $('#colgar'); b.textContent = 'Colgar'; b.className = 'btn rojo';
   $('#nota').textContent = 'Habla cuando el orbe diga ESCUCHANDO. ' + (E.cap && E.cap < C.tope ? 'Te quedan ' + dur(E.cap) + ' de voz: al llegar ahí, la llamada se corta.' : 'La llamada se corta sola a los ' + dur(C.tope) + '.');
@@ -665,9 +699,9 @@ function termina(d) {
   $('#barra').classList.add('fin'); $('#nivel').hidden = true; $('#antes').hidden = true; $('#pie').hidden = true;
   $('#charla').classList.add('todo'); document.querySelectorAll('#charla [data-antes]').forEach(li => li.removeAttribute('data-antes'));   // todo lo dicho queda a la vista, para repasarlo
   const cola = $('#cola');
-  cola.innerHTML = `<section class="tarjeta"><h2>La llamada terminó</h2><p>${esc(nombre(C.modulo))}. Duró <b id="duro">${mmss(E.fin.seg)}</b>. ${esc(quien)}</p>${E.fin.detalle ? `<p class="tec">${esc(E.fin.detalle)}</p>` : ''}
+  cola.innerHTML = `<section class="tarjeta"><h2>La llamada terminó</h2><p>${esc(nombre(C.modulo))}. Duró <b id="duro">${mmss(E.fin.seg)}</b>. ${esc(quien)}</p>${E.fin.detalle ? `<p class="tec">${esc(E.fin.detalle)}</p>` : ''}${E.tanda.length ? `<p class="mini" id="tocaron">Te tocaron: ${esc(E.tanda.map(n => lista(n)[2]).join(' · '))}.</p>` : ''}
     <p class="saldo" id="cobro" role="status">Calculando lo que se descuenta…</p>
-    ${E.convId ? `<p class="mini">Llamada: ${esc(E.convId)}</p>` : ''}<button type="button" class="btn" data-accion="empezar">${varios() ? 'Repetir este ejercicio' : 'Llamar de nuevo'}</button>${varios() ? '<button type="button" class="btn sec" data-accion="otro">Escoger otro ejercicio</button>' : ''}</section>`;
+    ${E.convId ? `<p class="mini">Llamada: ${esc(E.convId)}</p>` : ''}<button type="button" class="btn" data-accion="empezar">${E.tanda.length ? 'Otras tres al azar' : varios() ? 'Repetir este ejercicio' : 'Llamar de nuevo'}</button>${E.tanda.length ? '<button type="button" class="btn sec" data-accion="mismas">Repetir estas tres</button>' : ''}${varios() ? '<button type="button" class="btn sec" data-accion="otro">Escoger otro ejercicio</button>' : ''}</section>`;
   cola.scrollIntoView({ block: 'end', behavior: QUIETO ? 'auto' : 'smooth' });
   vivo.textContent = 'La llamada terminó. ' + quien;
   reg('fin: ' + quien + (E.fin.detalle ? ' ' + E.fin.detalle : '') + ' Duró ' + mmss(E.fin.seg) + '.');
@@ -692,7 +726,7 @@ async function cobra(sesion, k) {        // el servidor averigua cuánto duró l
   if (!mia()) return;
   const p = $('#cobro'); if (p) p.innerHTML = texto;
   const otra = $('#cola [data-accion="empezar"]');   // sin saldo para otra llamada, el botón lleva a la portada en vez de pedir un pase que no hay
-  if (f && otra && C.saldo < C.min) { otra.textContent = 'Volver al inicio'; otra.dataset.accion = 'inicio'; otra.className = 'btn sec'; const b = $('#cola [data-accion="otro"]'); if (b) b.remove(); }
+  if (f && otra && C.saldo < C.min) { otra.textContent = 'Volver al inicio'; otra.dataset.accion = 'inicio'; otra.className = 'btn sec'; document.querySelectorAll('#cola [data-accion="mismas"], #cola [data-accion="otro"]').forEach(b => b.remove()); }
   if (r.estado === 'forbidden' || r.estado === 'session') { recibe(r); pintaCuenta(); }
 }
 function copiar() {
@@ -733,6 +767,7 @@ document.addEventListener('click', ev => {
   }
   switch (b.dataset.accion) {
     case 'empezar': return void empezar();
+    case 'mismas': return void empezar(true);
     case 'colgar': return colgar();
     case 'antes': return verAnterior(b);
     case 'copiar': return copiar();
