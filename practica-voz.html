@@ -131,6 +131,17 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .sobre .hist li{display:flex;justify-content:space-between;gap:14px;margin:0;padding:8px 0;border-bottom:1px solid var(--hair);font-variant-numeric:tabular-nums}
 .hist li>span:last-child{flex:none;color:var(--acc2);text-align:right}
 .hist small{display:block;font-size:12px;line-height:1.45;color:var(--muted)}
+/* el resultado de cada llamada: el total a la vista; al abrirlo, cada lista y lo que faltó */
+#cajaHist .mini{margin-bottom:10px}
+.sobre .hist{padding-left:0}
+.sobre .hist>li{flex-wrap:wrap;gap:0 14px}
+.hist .res{flex:1 0 100%;margin-top:4px;font-size:13px;line-height:1.5;color:var(--soft)}
+.sobre .hist .res summary{min-height:40px;padding:9px 0 8px;color:var(--soft)}
+.sobre .hist .res ul{margin:0 0 6px;padding:0 0 0 14px;border-left:1px solid var(--line);list-style:none}
+.sobre .hist .res li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 14px;padding:6px 0;border:0}
+.hist .res b{font-weight:400;text-align:right}
+.hist .res .bien{color:var(--ok)}.hist .res .medio{color:var(--acc2)}.hist .res .falta{color:var(--bad)}
+.hist .res small{grid-column:1/-1;overflow-wrap:anywhere}
 /* pie y avisos */
 .pie{padding-bottom:44px}
 .sobre{border-top:1px solid var(--hair);padding:14px 0 2px;font-size:14px;color:var(--soft)}
@@ -162,7 +173,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   <details class="sobre" id="cajaHist" hidden>
     <summary>Tus últimas llamadas</summary>
     <ul class="hist" id="hist"></ul>
-    <p class="mini">Cada llamada se descuenta al segundo, con la duración que registra el servidor de voz.</p>
+    <p class="mini">El resultado es el que dio el instructor al terminar. Cada llamada se descuenta al segundo, con la duración que registra el servidor de voz.</p>
   </details>
   <details class="sobre">
     <summary>Sobre esta práctica</summary>
@@ -172,6 +183,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
       <li>La llamada es real: usa tu micrófono y la voz del instructor virtual.</li>
       <li>Cada llamada se descuenta de tus minutos de voz al segundo, con la duración que registra el servidor de voz.</li>
       <li>Cuando el instructor termina de dar el resultado, la llamada se corta sola. También puedes colgar antes.</li>
+      <li>De cada llamada se guarda el resultado: qué listas quedaron completas y qué faltó. Lo ves en «Tus últimas llamadas».</li>
+      <li>Tus minutos, tus resultados y las listas que ya te salieron en «Aleatorio» van con tu cuenta: puedes seguir en otro dispositivo.</li>
       <li>Cada llamada tiene un tiempo máximo y queda grabada en la cuenta de voz de Veyra.</li>
       <li>El orbe es NEXUS NOVA V4: azul cuando te escucha, violeta mientras procesa y añil cuando habla.</li>
       <li>El texto es lo que dijo el instructor y lo que entendió de ti.</li>
@@ -204,7 +217,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 // con la cuenta Veyra, le pide el pase de UNA conversación y, al terminar, le avisa para que descuente lo que duró. La duración
 // que cuenta es la del servidor de voz, no la de esta página. Aquí no hay claves con privilegios ni el identificador del
 // instructor: solo la dirección de la app y su llave pública, las mismas del resto del sitio.
-const PAGINA = 'práctica 3 · 29 dic 2026', SDKV = '1.45.0', SBV = '2.112.2';
+const PAGINA = 'práctica 5 · 29 dic 2026', SDKV = '1.45.0', SBV = '2.112.2';
 const APP_URL = 'https://ogdncxrhdnnpphvuhvpf.supabase.co';
 const APP_KEY = 'sb_publishable_sMiuK0h-FlN0LKyiEmgRWQ_oY9MTGvL';
 const PUERTA = APP_URL + '/functions/v1/copiloto-sesion';
@@ -220,7 +233,6 @@ const EJERCICIOS = [
   { code: 'sr20-barrena-y-espiral', nombre: 'Barrena y espiral', listas: [[13, 1, 'Inadvertent Spin Entry'], [14, 1, 'SPIN SPIN SPIN Warning'], [15, 3, 'Inadvertent Spiral Dive During IMC Flight']] },
 ];
 const AZAR = { code: 'sr20-aleatorio', nombre: 'Aleatorio', nota: 'Tres listas al azar de las 18. No se repiten hasta que salgan todas.' };   // va de primero
-const RECUERDA = 'veyra-voz-ejercicio';   // el último ejercicio que escogiste en este navegador
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const vista = $('#vista'), vivo = $('#vivo');
@@ -274,7 +286,6 @@ const orbe = () => '<div class="orbe" aria-hidden="true"><canvas></canvas></div>
 const ficha = code => code === AZAR.code ? AZAR : EJERCICIOS.find(e => e.code === code);
 const puesto = code => { const i = EJERCICIOS.findIndex(e => e.code === code); return code === AZAR.code ? -1 : i < 0 ? EJERCICIOS.length : i; };
 const nombre = code => { const f = ficha(code), m = C.modulos.find(x => x.code === code); return f ? f.nombre : m && typeof m.title === 'string' && m.title || 'Otro ejercicio'; };
-const recordado = () => { try { return localStorage.getItem(RECUERDA) || ''; } catch (_) { return ''; } };   // algunos navegadores no dejan guardar: la página sigue igual
 const FLECHAS = '<svg class="azar" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c2.2 0 3.6 1 4.7 2.8l2.6 4.4c1.1 1.8 2.5 2.8 4.7 2.8h3m-3-3 3 3-3 3M3 17h3c2.2 0 3.6-1 4.7-2.8M13.3 9.8C14.4 8 15.8 7 18 7h3m-3-3 3 3-3 3"/></svg>';
 const opcion = m => { const f = ficha(m.code); return `<label class="ej"><input type="radio" name="ej" value="${esc(m.code)}"${m.code === C.modulo ? ' checked' : ''}><span><b>${esc(nombre(m.code))}</b>${f ? `<small>${esc(f.nota || f.listas.map(l => l[2]).join(' · '))}</small>` : ''}${f === AZAR ? FLECHAS : ''}</span></label>`; };
 // El instructor manda su texto como se dice, para que la voz lo pronuncie bien; en pantalla va como se escribe.
@@ -282,11 +293,13 @@ const SIGLAS = [[/ese erre veinte/gi, 'SR20'], [/pe o hache/gi, 'POH'], [/pi-ef-
 const escrito = t => SIGLAS.reduce((s, [dicho, sigla]) => s.replace(dicho, sigla), t);
 
 // ================= al azar =================
-// El ejercicio aleatorio reparte las 18 listas en seis tandas de tres y las va pidiendo: ninguna se repite hasta que salen todas. Ninguna tanda
-// pasa de 16 pasos, para que alcance el tiempo de la llamada, ni junta las dos de barrena, que tienen la misma respuesta. Al instructor se le
-// mandan solo los números de las tres. Una tanda se gasta cuando la llamada conecta: si no conectó, sigue siendo la próxima.
+// El ejercicio aleatorio pide tres listas de las 18: ninguna se repite hasta que salen todas. Ninguna tanda pasa de 16 pasos, para que alcance el
+// tiempo de la llamada, ni junta las dos de barrena, que tienen la misma respuesta. Al instructor se le mandan solo los números de las tres.
+// QUIEN REPARTE ES EL SERVIDOR, que sabe cuáles le han salido a la cuenta en cualquier dispositivo. Lo de aquí (seis tandas guardadas en el
+// navegador) se usa solo si el servidor no dice cuáles: una tanda se gasta cuando la llamada conecta; si no conectó, sigue siendo la próxima.
 const LISTAS = EJERCICIOS.flatMap(e => e.listas), lista = n => LISTAS.find(l => l[0] === n);
-const cabe = t => Array.isArray(t) && t.length === 3 && new Set(t).size === 3 && t.every(lista) && t.reduce((s, n) => s + lista(n)[1], 0) <= 16 && !(t.includes(13) && t.includes(14));
+const tres = t => Array.isArray(t) && t.length === 3 && new Set(t).size === 3 && t.every(lista);
+const cabe = t => tres(t) && t.reduce((s, n) => s + lista(n)[1], 0) <= 16 && !(t.includes(13) && t.includes(14));
 const TANDAS = 'veyra-voz-al-azar', AZ = { quedan: [], ultima: [] };   // también en memoria, por si el navegador no deja guardar
 function reparte() {
   let t, vez = 0;
@@ -304,19 +317,41 @@ function tandaSiguiente() {
   return AZ.quedan[0];
 }
 function gastaTanda() { AZ.ultima = AZ.quedan.shift() || []; guardaTandas(); }
+function tocan(ls) {                      // las listas de esta llamada: las que mandó el servidor o, si no mandó, las de este navegador
+  const suyas = tres(ls); Object.assign(E, { tanda: suyas ? ls : tandaSiguiente(), nueva: !suyas });
+  reg('listas ' + E.tanda.join(', ') + (suyas ? ' · repartidas por cuenta' : ' · repartidas en este navegador')); pintaDiag();
+}
+
+// ================= el resultado de una llamada =================
+// Lo guarda el servidor, y sale de lo que dijo el instructor al terminar: cómo quedó cada lista y qué faltó. Las llamadas viejas, y las que no se
+// entendieron, no lo traen: salen como siempre, sin nada debajo.
+const COMO = { complete: ['bien', 'Completa'], helped: ['medio', 'Con ayuda'], incomplete: ['falta', 'Incompleta'] };
+// El instructor dice el título entero («Air Data Computer Failure»); aquí va como en el resto de la página («ADC Failure»).
+const llano = s => s.toLowerCase().replace('w/o', 'without').replace('attitude and heading reference system', 'ahrs').replace('air data computer', 'adc').replace(/[^a-z0-9]/g, '');
+const tituloH = s => { const l = LISTAS.find(x => llano(x[2]) === llano(s)); return l ? l[2] : s; };
+const frase = s => typeof s === 'string' && s ? `<small>${esc(s)}</small>` : '';
+function resultado(r, abierto) {
+  if (!r || typeof r !== 'object') return '';
+  if (r.finished === false) return '<p class="res">Terminó antes del resultado.</p>';
+  const listas = Array.isArray(r.lists) ? r.lists.filter(l => l && Object.keys(COMO).includes(l.state)) : [];
+  if (!listas.length) return '';
+  const filas = listas.map((l, i) => `<li><span>${esc(typeof l.title === 'string' && l.title ? tituloH(l.title) : 'Lista ' + (i + 1))}</span><b class="${COMO[l.state][0]}">${COMO[l.state][1]}</b>${frase(l.note)}</li>`).join('');
+  const sueltas = Array.isArray(r.notes) ? r.notes.map(frase).join('') : '';   // cuando no se supo de qué lista era cada frase
+  return `<details class="res"${abierto ? ' open' : ''}><summary>${listas.filter(l => l.state === 'complete').length} de ${listas.length} completas sin ayuda</summary><ul>${filas}${sueltas ? `<li>${sueltas}</li>` : ''}</ul></details>`;
+}
 
 // ================= la cuenta =================
 // estado: cargando · sinlib (no cargó el programa de cuentas) · entrada (falta entrar) · cerrada (la cuenta no tiene la voz)
 // sinvoz (el servidor no está listo o no respondió) · lista.  puerta: lo último que contestó el servidor de Veyra.
 // modulos: los ejercicios que el servidor le da a la cuenta.  modulo: el escogido; el saldo, el tope y el vencimiento son los de ese.
-const C = { modulos: [], modulo: '', estado: 'cargando', uid: '', correo: '', token: '', saldo: 0, vence: '', min: 30, tope: 300, pendientes: 0, historial: [], msj: '', falla: null, puerta: 'sin consultar', vez: 0 };
+const C = { modulos: [], modulo: '', estado: 'cargando', uid: '', correo: '', token: '', saldo: 0, vence: '', min: 30, tope: 300, pendientes: 0, historial: [], pintado: '', msj: '', falla: null, puerta: 'sin consultar', vez: 0 };
 
 // ================= la llamada =================
 // fase: reposo (sin llamada) · conecta · viva · fin.  real: lo que avisa el SDK (el instructor habla o escucha).
 // piensa: ya contestaste y el instructor todavía no habla.  gracia: acaba de callar; el orbe espera un momento antes de pasar a escuchar.
 // medida: el navegador deja medir la voz del instructor.  simulada: no deja, y el orbe late a ritmo de habla.
 // sesion: el registro de esta llamada en el servidor de Veyra.  cap: hasta cuántos segundos puede durar (lo que quede de saldo, o el tope).
-// tanda: en el ejercicio aleatorio, las tres listas de esta llamada.  nueva: es una tanda sin estrenar, y se gasta al conectar.
+// tanda: en el ejercicio aleatorio, las tres listas de esta llamada.  nueva: la repartió este navegador, y se gasta al conectar.
 // cierre: 0 el ejercicio sigue · 1 el instructor empezó a dar el resultado · 2 dijo la frase de cierre.  calla: desde cuándo está en silencio.
 const E = { vista: 'inicio', fase: 'reposo', k: 0, conv: null, via: 'auto', usada: '', convId: '', sesion: '', cap: 0, motivo: '', avisado: false, tanda: [], nueva: false, cierre: 0, cierreT: 0, cierreMin: 0, cierreMax: 0, calla: 0, t0: 0, seg: 0, real: 'listen', piensa: false, gracia: false, corte: false, medida: false, simulada: false, tope: 0, desde: 0, rotulo: '', error: null, fin: null, notas: new Set(), mic: 'sin probar', picoMic: 0, picoVoz: 0, tic: 0, tPiensa: 0, tGracia: 0, tCuelga: 0 };
 const REG = [];                          // registro corto de lo que pasó, para el diagnóstico
@@ -359,8 +394,9 @@ function cuenta(datos) {                 // lo que el servidor dice de la cuenta
   if (!ms.length) return false;
   C.modulos = ms.sort((a, b) => puesto(a.code) - puesto(b.code) || (a.code < b.code ? -1 : 1));
   const hay = code => ms.some(m => m.code === code);
-  if (!hay(C.modulo)) C.modulo = hay(recordado()) ? recordado() : (ms.find(m => m.code !== AZAR.code) || ms[0]).code;   // la primera vez, el primero de la lista y no el aleatorio
   Object.assign(C, { min: entero(datos.min_seconds) || 30, pendientes: entero(datos.pending), historial: Array.isArray(datos.history) ? datos.history.filter(h => h && typeof h.module === 'string').slice(0, 5) : [] });
+  const antes = C.historial[0] ? C.historial[0].module : '';   // el de tu última llamada, hecha desde cualquier dispositivo
+  if (!hay(C.modulo)) C.modulo = hay(antes) ? antes : (ms.find(m => m.code !== AZAR.code) || ms[0]).code;   // la primera vez, el primero de la lista y no el aleatorio
   delEscogido(); pintaCuenta(); return true;
 }
 function delEscogido() {                 // el saldo, el vencimiento y el tope son los del ejercicio escogido
@@ -369,8 +405,7 @@ function delEscogido() {                 // el saldo, el vencimiento y el tope s
 }
 function escoge(code) {
   if (E.fase === 'conecta' || E.fase === 'viva' || !C.modulos.some(m => m.code === code)) return;
-  C.modulo = code; try { localStorage.setItem(RECUERDA, code); } catch (_) {}
-  delEscogido(); E.error = null; const er = $('#vista .error'); if (er && CLIENTE) er.remove();   // el aviso era del intento anterior
+  C.modulo = code; delEscogido(); E.error = null; const er = $('#vista .error'); if (er && CLIENTE) er.remove();   // el aviso era del intento anterior
   const r = $('#resumen'), a = $('#arranque'); if (r) r.innerHTML = resumen(); if (a) a.innerHTML = arranque();
   reg('ejercicio: ' + code);
 }
@@ -403,7 +438,9 @@ function pintaCuenta() {                 // el pie: de quién es la sesión y su
   const lista = C.estado === 'lista', con = !!C.uid && C.estado !== 'entrada' && C.estado !== 'cargando';
   $('#cuenta').hidden = !con; $('#cuentaT').textContent = con ? 'Cuenta: ' + C.correo : '';
   $('#cajaHist').hidden = !lista || !C.historial.length;
-  $('#hist').innerHTML = C.historial.map(h => { const d = entero(h.seconds), c = entero(h.charged_seconds); return `<li><span>${esc(fecha(h.started_at, true))}<small>${esc(nombre(h.module))}</small></span><span>${esc(dur(d))}${c < d ? ' · descontados ' + esc(dur(c)) : ''}</span></li>`; }).join('');
+  // el de la última llamada sale abierto; si no cambió nada no se vuelve a pintar, para no cerrar lo que tengas abierto
+  const hist = C.historial.map((h, i) => { const d = entero(h.seconds), c = entero(h.charged_seconds); return `<li><span>${esc(fecha(h.started_at, true))}<small>${esc(nombre(h.module))}</small></span><span>${esc(dur(d))}${c < d ? ' · descontados ' + esc(dur(c)) : ''}</span>${resultado(h.outcome, !i)}</li>`; }).join('');
+  if (hist !== C.pintado) $('#hist').innerHTML = C.pintado = hist;
   const s = $('#saldoT'); if (s) s.innerHTML = saldoT();
 }
 const saldoT = () => (C.saldo >= C.min ? `Tienes <b>${dur(C.saldo)}</b> de voz.${C.vence ? ' El vencimiento más cercano es el ' + esc(fecha(C.vence)) + '.' : ''}`
@@ -620,20 +657,21 @@ async function empezar(mismas) {         // «mismas»: el ejercicio aleatorio, 
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return falla('Aquí no se puede usar el micrófono', 'Abre la página en Safari o en Chrome, con https.');
   const k = ++E.k; C.vez++;
   const azar = C.modulo === AZAR.code, repite = azar && mismas === true && E.tanda.length === 3;
-  Object.assign(E, { tanda: repite ? E.tanda : azar ? tandaSiguiente() : [], nueva: azar && !repite });
+  Object.assign(E, { tanda: repite ? E.tanda : [], nueva: false });
   clearTimeout(E.tPiensa); clearTimeout(E.tGracia);
   Object.assign(E, { fase: 'conecta', vista: 'llamada', real: 'listen', piensa: false, gracia: false, corte: false, convId: '', usada: '', sesion: '', cap: 0, motivo: '', avisado: false, cierre: 0, cierreT: 0, cierreMin: 0, cierreMax: 0, calla: 0, fin: null, conv: null, notas: new Set(), seg: 0, picoMic: 0, picoVoz: 0, medida: false, simulada: false, tope: 0, desde: 0 });
   pinta(); reg('—— llamada nueva · ' + C.modulo + (E.tanda.length ? ' · listas ' + E.tanda.join(', ') : '') + ' ——');
   const fallos = [];
   for (const via of (E.via === 'auto' ? ['webrtc', 'websocket'] : [E.via])) {
     reg('pidiendo el pase por ' + via); E.usada = via; pintaDiag();
-    const r = await puerta({ action: 'start', module: C.modulo, via });
+    const r = await puerta({ action: 'start', module: C.modulo, via, ...(azar ? { lists: E.tanda.length ? E.tanda : 'new' } : {}) });   // otras tres, o estas mismas
     if (k !== E.k) { if (r.estado === 'ok') suelta(r.datos.session); return; }   // se canceló mientras llegaba el pase
     if (r.estado !== 'ok') { reg('el servidor no dio el pase: ' + r.estado); return rechazo(r); }
     cuenta(r.datos);
     const sesion = r.datos.session, pase = via === 'webrtc' ? r.datos.token : r.datos.signed_url;
     if (typeof sesion !== 'string' || typeof pase !== 'string' || !pase) { suelta(sesion); fallos.push({ via, tipo: 'red', crudo: 'el pase llegó incompleto' }); continue; }
     E.sesion = sesion; E.cap = entero(r.datos.cap_seconds);
+    if (azar && !E.tanda.length) tocan(r.datos.lists);
     reg('conectando por ' + via);
     let conv = null;
     try { conv = await CLIENTE.Conversation.startSession(opciones(via, k, pase)); }
@@ -719,7 +757,7 @@ async function cobra(sesion, k) {        // el servidor averigua cuánto duró l
   if (f && f.state === 'settled' && entero(f.seconds) && mia()) for (const q of ['#duro', '#reloj']) { const n = $(q); if (n) n.textContent = mmss(f.seconds); }   // la duración que vale es la del servidor de voz
   const d = f ? entero(f.seconds) : 0, c = f ? entero(f.charged_seconds) : 0, queda = C.saldo ? ` Te quedan <b>${dur(C.saldo)}</b> de voz.` : ' No te quedan minutos de voz.';
   const texto = !f ? 'No pudimos confirmar el descuento ahora. Se aplica la próxima vez que abras esta página.'
-    : f.state === 'settled' ? (c ? `Se descontaron <b>${dur(c)}</b>.` : 'No se descontó nada.') + queda + (d > c ? ' La llamada duró más que tu saldo.' : '')
+    : f.state === 'settled' ? (c ? `Se descontaron <b>${dur(c)}</b>.` : 'No se descontó nada.') + queda + (d > c ? ' La llamada duró más que tu saldo.' : '') + (C.historial[0] && C.historial[0].outcome && C.historial[0].outcome.finished ? ' Tu resultado quedó abajo, en «Tus últimas llamadas».' : '')
     : f.state === 'pending' ? 'El servidor de voz todavía está cerrando la llamada. El descuento aparece en unos minutos en «Tus últimas llamadas».'
     : 'No se descontó nada: la llamada no quedó registrada en el servidor de voz.' + queda;
   reg('descuento: ' + (f ? f.state + (f.state === 'settled' ? ' · ' + c + ' s de ' + d + ' s' : '') : 'sin confirmar (' + r.estado + ')'));
