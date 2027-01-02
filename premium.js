@@ -34,10 +34,13 @@
   // antes de vencer se puede renovar sin perder días (los meses nuevos empiezan cuando vencen los que tiene).
   const PAGO = 'El pago se hace en Wompi, con tarjeta débito o crédito, PSE o Nequi. Veyra no ve ni guarda los datos de tu tarjeta.';
   const months = () => (offer && offer.months) || 12;
+  // Los cinco módulos en la web. Esa página pide la cuenta otra vez: aquí no se guarda la sesión.
+  const MODULOS_WEB = 'modules/a320-procedures/';
+  const OTRA_VEZ = 'Al entrar en la web te pedirá de nuevo tu correo y tu contraseña.';
   const SCREENS = {
-    login: { title: 'A320 Procedures & Operations', accent: '& Operations', intro: 'Un pago al año abre los cinco módulos Premium del A320 en la app Veyra, con tu cuenta.', offer: true, includes: true, form: true,
+    login: { title: 'A320 Procedures & Operations', accent: '& Operations', intro: 'Un pago al año abre los cinco módulos Premium del A320, en la web y en la app Veyra, con tu cuenta.', offer: true, includes: true, form: true,
       help: PAGO + ' ¿No tienes cuenta? Créala gratis en la app Veyra. Si entras a la app con Apple o Google, crea una contraseña con «¿Olvidaste tu contraseña?».' },
-    offer: { title: 'Activa Premium en tu cuenta', accent: 'en tu cuenta', intro: () => `Cuando el pago se apruebe, esta cuenta queda con Premium en la app Veyra durante ${months()} meses.`, account: true, offer: true, includes: true,
+    offer: { title: 'Activa Premium en tu cuenta', accent: 'en tu cuenta', intro: () => `Cuando el pago se apruebe, esta cuenta queda con Premium en la web y en la app Veyra durante ${months()} meses.`, account: true, offer: true, includes: true,
       primary: 'Pagar con Wompi', secondary: 'Usar otra cuenta',
       help: PAGO + ' No se cobra solo: un mes antes de que venza, aquí mismo puedes renovarlo sin perder días. Las cuentas de instructor y de empresa ya abren estos módulos sin pagar.' },
     renew: { title: 'Renueva tu Premium', accent: 'tu Premium', account: true, offer: true, includes: true, primary: 'Renovar con Wompi', secondary: 'Usar otra cuenta',
@@ -45,14 +48,14 @@
         ? `Tu Premium vence el ${day(access.expires)}. Si renuevas ahora, los ${months()} meses nuevos empiezan ese día: no pierdes ningún día.`
         : `Tu Premium venció el ${day(access && access.expired)}. Cuando el pago se apruebe, vuelves a tener Premium durante ${months()} meses desde hoy.`,
       help: PAGO + ' No se cobra solo: cada renovación la haces tú.' },
-    premium: { title: 'Tu cuenta ya tiene Premium', accent: 'Premium', intro: 'Abre la app Veyra con esta cuenta: los cinco módulos del A320 ya están abiertos.', account: true, includes: true,
-      secondary: 'Usar otra cuenta', help: () => premiumNote() },
+    premium: { title: 'Tu cuenta ya tiene Premium', accent: 'Premium', intro: 'Los cinco módulos del A320 ya están abiertos con esta cuenta, aquí en la web y en la app Veyra.', account: true, includes: true,
+      primary: 'Entrar en la web', secondary: 'Usar otra cuenta', help: () => OTRA_VEZ + ' ' + premiumNote() },
     progress: { title: 'Tienes un pago en proceso', intro: 'Empezaste un pago hace poco y el banco todavía no lo confirma. Si lo terminaste, espera la confirmación antes de pagar otra vez.', account: true,
       primary: 'Revisar de nuevo', secondary: 'Pagar de todas formas', help: 'Cuando el pago se apruebe, tu cuenta queda con Premium sin que hagas nada más.' },
     unavailable: { title: 'Todavía no está disponible', intro: 'La compra de Premium por la web aún no está activa. Vuelve a intentarlo más adelante.', includes: true, help: '' },
     checking: { title: 'Confirmando tu pago…', intro: 'Estamos consultando el resultado con Wompi. No cierres esta página.', help: '' },
-    approved: { title: 'Pago aprobado', accent: 'aprobado', intro: () => `Se sumaron ${months()} meses de Premium a tu cuenta. Abre la app Veyra con tu cuenta: los cinco módulos del A320 ya están abiertos.`, includes: true,
-      help: 'Wompi envía el comprobante al correo que escribiste al pagar. Ya puedes cerrar esta página.' },
+    approved: { title: 'Pago aprobado', accent: 'aprobado', intro: () => `Se sumaron ${months()} meses de Premium a tu cuenta. Los cinco módulos del A320 ya están abiertos, aquí en la web y en la app Veyra, con la misma cuenta.`, includes: true,
+      primary: 'Entrar en la web', help: OTRA_VEZ + ' Wompi envía el comprobante al correo que escribiste al pagar.' },
     pending: { title: 'Tu pago está en proceso', intro: 'El banco todavía no confirma el pago. Esta página lo revisa sola durante un minuto.',
       primary: 'Revisar ahora', help: 'Puedes cerrar esta página: cuando el pago se apruebe, tu cuenta queda con Premium sin que hagas nada más.' },
     declined: { title: 'El pago no se aprobó', intro: 'Tu banco o el medio de pago no aprobó la transacción. Puedes intentarlo de nuevo, con el mismo medio o con otro.', primary: 'Intentar de nuevo', help: '' },
@@ -119,6 +122,8 @@
     $('period').textContent = months() === 12 ? 'Pago anual · 12 meses' : `Pago por ${months()} meses`;
     $('offer').hidden = !(screen.offer && offer);
     $('includes').hidden = !screen.includes;
+    // «Abrir en la web» sale en las tarjetas solo cuando la cuenta ya tiene Premium.
+    for (const item of document.querySelectorAll('.m-go')) item.hidden = !(name === 'premium' || name === 'approved');
     loginForm.hidden = !screen.form;
     primary.textContent = screen.primary || '';
     primary.hidden = !screen.primary;
@@ -189,6 +194,7 @@
     token = '';
     email = '';
     loginForm.reset();
+    revealPassword(false);
     status('');
     show('login');
     $('email').focus();
@@ -227,6 +233,12 @@
     }
     show('premium');
   }
+  // Ver lo que se escribe en la contraseña. Al entrar o al cambiar de cuenta vuelve a quedar oculta.
+  function revealPassword(on) {
+    $('show-password').checked = on;
+    $('password').type = on ? 'text' : 'password';
+  }
+  $('show-password').addEventListener('change', event => revealPassword(event.target.checked));
   loginForm.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy || !loginForm.reportValidity()) return;
@@ -245,6 +257,7 @@
       token = word(result.data, 'access_token');
       email = word(result.data !== null && typeof result.data === 'object' ? result.data.user : null, 'email').slice(0, 254);
       $('password').value = '';
+      revealPassword(false);
       if (!token) { status('No pudimos iniciar la sesión. Vuelve a intentarlo en un momento.', true); return; }
       await afterLogin();
     } catch {
@@ -339,6 +352,7 @@
     if (mode === 'offer' || mode === 'renew') void pay(false);
     else if (mode === 'progress') void recheck();
     else if (mode === 'pending') void verify(true);
+    else if (mode === 'premium' || mode === 'approved') { if (!busy) location.assign(MODULOS_WEB); }
     else if (mode === 'declined' || mode === 'voided' || mode === 'unconfirmed') restart();
   });
   secondary.addEventListener('click', () => {
