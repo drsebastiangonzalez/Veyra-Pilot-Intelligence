@@ -91,19 +91,26 @@ const $=id=>document.getElementById(id),FORMA=/^VRA-[2-9A-HJKMNP-Z]{4}-[2-9A-HJK
 // Acepta el código con o sin guiones, en minúsculas o con espacios.
 const limpiar=t=>{const x=String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^VRA/,'');return x.length===8?`VRA-${x.slice(0,4)}-${x.slice(4)}`:'';};
 let dato=null;
-// El número completo del documento solo lo tiene su dueño: su ruta se lo deja a esta página, en la misma pestaña. La consulta trae los últimos tres.
-const propio=codigo=>{try{const x=JSON.parse(sessionStorage.getItem('veyra.constancia.documento')||'null');return x&&x.codigo===codigo?documento(x.tipo,x.numero):'';}catch{return '';}};
 // Quien llega desde su ruta es el alumno: ve primero el documento, y el texto le habla a él. Los demás vienen a comprobarlo.
 const mia=/\/modules\/a320-procedures\//.test(document.referrer);
+const pedir=async(ruta,o,ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const q=await fetch(APP_URL+'/rest/v1/'+ruta,{cache:'no-store',signal:c.signal,...o});if(!q.ok)throw Error(q.status);return await q.json();}finally{clearTimeout(t);}};
+// De un documento de identidad, la consulta pública solo trae el final. A su dueño, que llega desde su ruta con la sesión abierta, el número
+// completo se lo da su propia cuenta: la base de datos no le entrega a nadie lo de otro. Aquí no se guarda.
+async function propio(codigo){
+ if(!mia)return '';
+ try{const s=JSON.parse(localStorage.getItem('sb-'+new URL(APP_URL).hostname.split('.')[0]+'-auth-token')||'null');if(!s?.access_token)return '';
+  const f=(await pedir('veyra_certificates?select=code,doc_type,doc_number',{headers:{apikey:APP_KEY,Authorization:'Bearer '+s.access_token}},6000)).find(x=>x.code===codigo);return f?documento(f.doc_type,f.doc_number):'';
+ }catch{return '';}
+}
 function estado(k,titulo,texto){document.body.dataset.estado=k;$('titulo').textContent=titulo;$('texto').textContent=texto;}
 async function consultar(codigo){
  estado('espera','Consultando…','');
- let r;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);const q=await fetch(APP_URL+'/rest/v1/rpc/veyra_certificate_lookup',{method:'POST',cache:'no-store',signal:c.signal,headers:{apikey:APP_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_code:codigo})});clearTimeout(t);if(!q.ok)throw Error(q.status);r=await q.json();}
+ let r,completo;try{[r,completo]=await Promise.all([pedir('rpc/veyra_certificate_lookup',{method:'POST',headers:{apikey:APP_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_code:codigo})}),propio(codigo)]);}
  catch{estado('falla','No pudimos consultarla','Revisa tu conexión y vuelve a intentar.');return;}
  if(!r||r.code!==codigo){$('codigo').value=codigo;estado('nada','No encontramos esa constancia','Revisa el código: son ocho letras y números después de VRA.');return;}
  if(r.revoked){estado('anulada','Constancia anulada',`Veyra anuló la constancia ${r.code}. Ya no es válida.`);return;}
  dato={nombre:String(r.name),fecha:new Intl.DateTimeFormat('es-CO',{day:'numeric',month:'long',year:'numeric',timeZone:'America/Bogota'}).format(new Date(r.issued_at)),examen:Number(r.exam),preguntas:Number(r.questions),codigo:r.code,url:SITIO+r.code};
- const completo=r.document?propio(r.code):'';dato.documento=completo||(r.document?documentoFinal(r.document.type,String(r.document.tail||'')):'');
+ if(!r.document)completo='';dato.documento=completo||(r.document?documentoFinal(r.document.type,String(r.document.tail||'')):'');
  for(const k of ['nombre','fecha','codigo'])$('d-'+k).textContent=dato[k];$('f-documento').hidden=!dato.documento;$('d-documento').textContent=dato.documento;$('reserva').hidden=!dato.documento||!!completo;$('d-examen').textContent=`${dato.examen} % en ${dato.preguntas} preguntas`;
  if(mia)estado('valida','Tu constancia','Guárdala o compártela. Con el código QR, cualquiera llega a esta página y comprueba que es tuya.'+(completo?' De tu documento, los demás solo ven los últimos tres números.':''));
  else estado('valida','Constancia válida','Veyra la emitió y sigue vigente. Compara estos datos con los del documento que te mostraron.');
