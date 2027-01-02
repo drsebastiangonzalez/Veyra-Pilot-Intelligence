@@ -55,7 +55,7 @@ let userId=null,member=null,authorized=false,opening=false,generation=0,justDone
 function read(key){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v&&typeof v==='object'?v:{};}catch{return {};}}
 function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{/* sin espacio: no se guarda */}}
 const int=(v,max)=>Math.max(0,Math.min(max,Math.round(Number(v))||0));
-const visitsKey=()=>'veyra.a320.visitas.'+userId,routeKey=()=>'veyra.a320.ruta.'+userId,copyKey=()=>'veyra.a320.copia.'+userId,nameKey=()=>'veyra.a320.nombre.'+userId,PASS_KEY='veyra.constancia.documento';
+const visitsKey=()=>'veyra.a320.visitas.'+userId,routeKey=()=>'veyra.a320.ruta.'+userId,copyKey=()=>'veyra.a320.copia.'+userId,nameKey=()=>'veyra.a320.nombre.'+userId;
 const classesKey=()=>{const o=read(OWNER_KEY).id;return !o||o===userId?CLASSES_KEY:'veyra.a320.clases.'+userId;};
 function visit(name){const v=read(visitsKey());v[name]=Date.now();write(visitsKey(),v);}
 function route(){const r=read(routeKey());return {found:r.found&&typeof r.found==='object'?r.found:{},known:r.known&&typeof r.known==='object'?r.known:{}};}
@@ -238,8 +238,8 @@ function docForm(){
 function docClear(){$('docType').value=$('docNumber').value='';$('docOk').checked=false;docForm();}
 const undone=p=>STEPS.map((_,i)=>i).filter(i=>!p.steps[i].real),valid=c=>!!c&&!c.revoked_at,typed=()=>neat($('certName').value),ownName=()=>tidy({nombre:read(nameKey())}).nombre?.texto||member?.full||'';
 const listed=v=>v.length<2?v.join(''):v.slice(0,-1).join(', ')+' y '+v.at(-1),said=v=>`Marcaste como ${v.length>1?'sabidos los pasos':'sabido el paso'} ${listed(v.map(i=>i+1))}. Para la constancia hay que hacer${v.length>1?'los':'lo'}.`;
-// El número completo no va en la dirección ni lo da la consulta pública: esta página se lo deja a la del documento, en la misma pestaña.
-const openCert=()=>{const c=member.cert;try{if(c.doc_number)sessionStorage.setItem(PASS_KEY,JSON.stringify({codigo:c.code,tipo:c.doc_type,numero:c.doc_number}));else sessionStorage.removeItem(PASS_KEY);}catch{/* sin espacio: sale con los últimos tres */}location.href=CERT_URL+encodeURIComponent(c.code);};
+// El número del documento no va en la dirección ni se deja guardado: la otra página se lo pide a la cuenta del alumno.
+const openCert=()=>{location.href=CERT_URL+encodeURIComponent(member.cert.code);};
 let certKit=null,paper=null,drawing=false,nearCert=false;
 const kit=()=>certKit??=new Promise((ok,no)=>{if(window.VeyraConstancia)return ok(window.VeyraConstancia);const s=document.createElement('script');s.src=CERT_JS;s.onload=()=>window.VeyraConstancia?ok(window.VeyraConstancia):no();s.onerror=no;document.head.append(s);}).catch(()=>{certKit=null;return null;});
 async function sheet(){
@@ -348,7 +348,7 @@ async function checkAccess(){
 function visibility(show){$('password').type=show?'text':'password';const b=$('togglePassword');b.textContent=show?'Ocultar':'Mostrar';b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');b.setAttribute('aria-pressed',String(show));}
 $('togglePassword').onclick=()=>visibility($('password').type==='password');
 $('loginForm').onsubmit=async e=>{e.preventDefault();if(!db)return;visibility(false);$('loginButton').disabled=true;$('status').textContent='Verificando…';try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('password').value='';if(error){$('status').textContent='Revisa tu correo y contraseña.';return;}if(await checkAccess())scrollTo(0,0);}catch{$('status').textContent='No hay conexión. Vuelve a intentar.';}finally{$('loginButton').disabled=false;}};
-$('logout').onclick=async()=>{if(authorized&&dirty())await atMost(sync(),2000);locked('Sesión cerrada.');try{sessionStorage.removeItem(PASS_KEY);}catch{/* nada que borrar */}await db.auth.signOut({scope:'local'});location.reload();};
+$('logout').onclick=async()=>{if(authorized&&dirty())await atMost(sync(),2000);locked('Sesión cerrada.');await db.auth.signOut({scope:'local'});location.reload();};
 $('closeViewer').onclick=closeViewer;
 
 /* ---- abrir una clase o un módulo ---- */
