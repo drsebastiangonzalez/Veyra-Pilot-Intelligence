@@ -3,7 +3,8 @@
 // misma de premium.html): el Premium vive en esa cuenta, lo habilite un administrador, un pago en la web o Apple.
 // Los archivos Premium los firma por 15 minutos la función a320-premium-acceso del proyecto principal, que antes le
 // pregunta a la app si la cuenta tiene Premium. Aquí no hay credenciales con privilegios: solo la llave pública de la app.
-// El nombre sale del perfil de la cuenta y las fechas, de su Premium: cada cuenta solo puede leer lo suyo.
+// El nombre sale del perfil de la cuenta y las fechas, de su Premium: cada cuenta solo puede leer lo suyo. El nombre completo
+// para la constancia lo escribe el alumno cuando quiera, y va con su avance.
 // La ruta son siete pasos en orden. El orden es una guía, no un candado: se puede entrar a cualquiera. El avance lo guarda
 // cada módulo en este dispositivo, aparte para cada cuenta; esta página lo lee, dibuja la gráfica y lo guarda en la cuenta.
 // Con los siete pasos hechos se pide la constancia: quien decide si se emite es el servidor, con lo guardado en la cuenta.
@@ -53,7 +54,7 @@ let userId=null,member=null,authorized=false,opening=false,generation=0,justDone
 function read(key){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v&&typeof v==='object'?v:{};}catch{return {};}}
 function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{/* sin espacio: no se guarda */}}
 const int=(v,max)=>Math.max(0,Math.min(max,Math.round(Number(v))||0));
-const visitsKey=()=>'veyra.a320.visitas.'+userId,routeKey=()=>'veyra.a320.ruta.'+userId,copyKey=()=>'veyra.a320.copia.'+userId;
+const visitsKey=()=>'veyra.a320.visitas.'+userId,routeKey=()=>'veyra.a320.ruta.'+userId,copyKey=()=>'veyra.a320.copia.'+userId,nameKey=()=>'veyra.a320.nombre.'+userId;
 const classesKey=()=>{const o=read(OWNER_KEY).id;return !o||o===userId?CLASSES_KEY:'veyra.a320.clases.'+userId;};
 function visit(name){const v=read(visitsKey());v[name]=Date.now();write(visitsKey(),v);}
 function route(){const r=read(routeKey());return {found:r.found&&typeof r.found==='object'?r.found:{},known:r.known&&typeof r.known==='object'?r.known:{}};}
@@ -90,14 +91,16 @@ function progress(){
 const ITEM=/^[A-Za-z0-9_-]{1,40}-\d{1,3}$/,SHELF={collection:'learning_progress',record_id:'a320_web'},onShelf=(q,id)=>q.eq('user_id',id).eq('collection',SHELF.collection).eq('record_id',SHELF.record_id);
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},num=v=>Number.isFinite(v)?v:0,arr=v=>Array.isArray(v)?v:[],among=(o,keys,ok)=>Object.fromEntries(keys.filter(k=>ok(obj(o)[k])).map(k=>[k,obj(o)[k]]));
 const same=v=>Array.isArray(v)?'['+v.map(same).join()+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+same(v[k])).join()+'}':JSON.stringify(v??null);
+// La misma regla del servidor para el nombre de la constancia: nombre y apellido, con letras, tildes, guion y apóstrofo.
+const neat=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').slice(0,80).trim(),fullName=v=>v.length>4&&/\S \S/.test(v)&&/^[ -~\u00c0-\u024f\u1e00-\u1eff\u2019]+$/.test(v)&&!/[0-9<>@#$%&*/\\(){}\[\]_=+|~^"!?;:,`]/.test(v);
 // La misma forma para lo de aquí y lo de la cuenta; lo que no se reconoce se deja por fuera.
 function tidy(d){
- const e=obj(obj(d).examen),r=obj(obj(d).ruta),date=Number.isFinite,result=x=>Object.keys(obj(obj(x).mejor)).length>0;
+ const own=obj(obj(d).nombre),told=neat(own.texto),e=obj(obj(d).examen),r=obj(obj(d).ruta),date=Number.isFinite,result=x=>Object.keys(obj(obj(x).mejor)).length>0;
  return {v:1,flujos:[...new Set(arr(obj(d).flujos).filter(x=>typeof x==='string'&&ITEM.test(x)))].sort(),clases:Object.fromEntries(CLASSES.map((_,n)=>n).filter(n=>obj(obj(d).clases)[n]).map(n=>[n,true])),
   ruta:{found:among(r.found,CONTROLS.map(c=>c.id),date),known:among(r.known,STEPS.map(s=>s.id),date)},ecam:among(obj(d).ecam,['preg','orden'],result),maniobras:among(obj(d).maniobras,['papel','orden'],result),
-  examen:{examenes:arr(e.examenes).filter(x=>x&&typeof x==='object'&&typeof x.fecha==='string').slice(-30),mejor:among(e.mejor,['40','100'],x=>Number.isFinite(obj(x).porcentaje)),areas:among(e.areas,Object.keys(obj(e.areas)).slice(0,40),result)},visitas:among(obj(d).visitas,Object.keys(MODULES),date)};
+  examen:{examenes:arr(e.examenes).filter(x=>x&&typeof x==='object'&&typeof x.fecha==='string').slice(-30),mejor:among(e.mejor,['40','100'],x=>Number.isFinite(obj(x).porcentaje)),areas:among(e.areas,Object.keys(obj(e.areas)).slice(0,40),result)},visitas:among(obj(d).visitas,Object.keys(MODULES),date),...(fullName(told)&&date(own.fecha)?{nombre:{texto:told,fecha:own.fecha}}:{})};
 }
-const collect=()=>{const f=read(MODULES.flows.store+userId);return tidy({flujos:Object.keys(f).filter(k=>f[k]),clases:read(classesKey()),ruta:read(routeKey()),ecam:read(MODULES.ecam.store+userId),maniobras:read(MODULES.maniobras.store+userId),examen:read(MODULES.examen.store+userId),visitas:read(visitsKey())});};
+const collect=()=>{const f=read(MODULES.flows.store+userId);return tidy({flujos:Object.keys(f).filter(k=>f[k]),clases:read(classesKey()),ruta:read(routeKey()),ecam:read(MODULES.ecam.store+userId),maniobras:read(MODULES.maniobras.store+userId),examen:read(MODULES.examen.store+userId),visitas:read(visitsKey()),nombre:read(nameKey())});};
 function merge(a,b,old){
  const all=(x,y)=>[...new Set([...Object.keys(x),...Object.keys(y)])],join=(x,y,f)=>Object.fromEntries(all(x,y).map(k=>[k,!(k in x)?y[k]:!(k in y)?x[k]:f(x[k],y[k],k)]));
  const first=(x,y)=>Math.min(x,y),latest=(x,y)=>Math.max(x,y);
@@ -106,11 +109,11 @@ function merge(a,b,old){
  const pick=(x,y,score)=>(score(y)-score(x)||(same(y)>same(x)?1:-1))>0?y:x,result=(x,y,k)=>({...pick(x,y,v=>num(v.veces)),mejor:pick(x.mejor,y.mejor,v=>k==='orden'?-num(v.errores):num(v.aciertos))});
  return {v:1,flujos:marks(set(a.flujos),set(b.flujos),set(obj(old).flujos)).sort(),clases:{...b.clases,...a.clases},
   ruta:{found:join(a.ruta.found,b.ruta.found,first),known:among(join(a.ruta.known,b.ruta.known,first),marks(a.ruta.known,b.ruta.known,obj(obj(old).known)),()=>true)},ecam:join(a.ecam,b.ecam,result),maniobras:join(a.maniobras,b.maniobras,result),
-  examen:{examenes:[...new Map([...b.examen.examenes,...a.examen.examenes].map(x=>[x.fecha,x])).values()].sort((x,y)=>x.fecha<y.fecha?-1:1).slice(-30),mejor:join(a.examen.mejor,b.examen.mejor,(x,y)=>pick(x,y,v=>num(v.porcentaje))),areas:join(a.examen.areas,b.examen.areas,result)},visitas:join(a.visitas,b.visitas,latest)};
+  examen:{examenes:[...new Map([...b.examen.examenes,...a.examen.examenes].map(x=>[x.fecha,x])).values()].sort((x,y)=>x.fecha<y.fecha?-1:1).slice(-30),mejor:join(a.examen.mejor,b.examen.mejor,(x,y)=>pick(x,y,v=>num(v.porcentaje))),areas:join(a.examen.areas,b.examen.areas,result)},visitas:join(a.visitas,b.visitas,latest),...(a.nombre||b.nombre?{nombre:a.nombre&&b.nombre?pick(a.nombre,b.nombre,v=>v.fecha):a.nombre||b.nombre}:{})};
 }
 function apply(m){
  const put=(k,v)=>{if(Object.keys(v).length&&same(read(k))!==same(v))write(k,v);},flows=MODULES.flows.store+userId,f=read(flows);
- put(flows,{...Object.fromEntries(Object.entries(f).filter(([k])=>!ITEM.test(k))),...Object.fromEntries(m.flujos.map(k=>[k,true]))});put(classesKey(),{...read(classesKey()),...m.clases});put(routeKey(),m.ruta);put(visitsKey(),m.visitas);
+ put(flows,{...Object.fromEntries(Object.entries(f).filter(([k])=>!ITEM.test(k))),...Object.fromEntries(m.flujos.map(k=>[k,true]))});put(classesKey(),{...read(classesKey()),...m.clases});put(routeKey(),m.ruta);put(visitsKey(),m.visitas);put(nameKey(),obj(m.nombre));
  for(const k of ['ecam','maniobras'])if(Object.keys(m[k]).length)put(MODULES[k].store+userId,{...read(MODULES[k].store+userId),...m[k]});
  if(['examenes','mejor','areas'].some(k=>Object.keys(m.examen[k]).length))put(MODULES.examen.store+userId,m.examen);
 }
@@ -221,8 +224,10 @@ function know(i,yes){const r=route();if(yes)r.known[STEPS[i].id]=Date.now();else
 /* ---- la constancia ---- */
 // Se pide con los siete pasos hechos de verdad: «ya lo sé» deja seguir, pero no cuenta. El documento lo dibuja el mismo
 // archivo de constancia.html, y aquí se ve con el nombre mientras se escribe. Pesa, así que se baja solo al acercarse.
-let asking=false;
-const undone=p=>STEPS.map((_,i)=>i).filter(i=>!p.steps[i].real),valid=c=>!!c&&!c.revoked_at,typed=()=>$('certName').value.trim().replace(/\s+/g,' ');
+// El nombre completo se puede dejar escrito desde el primer día: muchas cuentas solo tienen el primer nombre.
+// asking: está confirmando. canIssue: ya puede generarla. edited: lo escrito todavía no se ha guardado.
+let asking=false,canIssue=false,edited=false;
+const undone=p=>STEPS.map((_,i)=>i).filter(i=>!p.steps[i].real),valid=c=>!!c&&!c.revoked_at,typed=()=>neat($('certName').value),ownName=()=>tidy({nombre:read(nameKey())}).nombre?.texto||member?.full||'';
 const listed=v=>v.length<2?v.join(''):v.slice(0,-1).join(', ')+' y '+v.at(-1),said=v=>`Marcaste como ${v.length>1?'sabidos los pasos':'sabido el paso'} ${listed(v.map(i=>i+1))}. Para la constancia hay que hacer${v.length>1?'los':'lo'}.`;
 const openCert=()=>{location.href=CERT_URL+encodeURIComponent(member.cert.code);};
 let certKit=null,paper=null,drawing=false,nearCert=false;
@@ -234,25 +239,34 @@ async function sheet(){
 }
 new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){nearCert=true;o.disconnect();sheet();}},{rootMargin:'700px'}).observe($('certSheet'));
 function askName(on){
- asking=on;$('certName').readOnly=on;$('certGo').textContent=on?'Sí, generar':'Generar mi constancia';$('certBack').hidden=!on;
- $('certHelp').textContent=on?'¿Está bien escrito? Así queda en el documento, y después no se puede cambiar.':'Escríbelo como en tu documento de identidad. Quien tenga el código de la constancia verá tu nombre, la fecha y tu resultado.';
+ const v=typed(),settled=!canIssue&&fullName(v)&&v===ownName();
+ asking=on;$('certName').readOnly=on;$('certBack').hidden=!on;$('certGo').hidden=settled;$('certGo').textContent=on?'Sí, generar':canIssue?'Generar mi constancia':'Guardar mi nombre';
+ $('certHelp').textContent=on?'¿Está bien escrito? Así queda en el documento, y después no se puede cambiar.'
+  :canIssue?'Escríbelo como en tu documento de identidad. Quien tenga el código de la constancia verá tu nombre, la fecha y tu resultado.'
+  :settled?'Así va a salir en tu constancia. Puedes corregirlo hasta que la generes.'
+  :(v&&!/\S \S/.test(v)?'Falta tu apellido. ':'')+'Escríbelo como en tu documento de identidad.';
 }
 function certificate(p){
  const c=member.cert,left=undone(p),skipped=left.filter(i=>p.steps[i].known),done=STEPS.length-left.length,ready=!c&&!left.length;
- $('constancia').className='wrap sec '+(valid(c)?'lista':ready?'puede':'falta');$('certForm').hidden=!ready;$('certOpen').hidden=!valid(c);$('certSkipped').replaceChildren(...(c?[]:skipped).map(i=>el('button',{type:'button',class:'enlace',onclick:()=>goStep(i)},'Ver el paso '+(i+1))));
- if(ready&&!$('certName').value&&/\S \S/.test(member.full))$('certName').value=member.full;if(ready&&!asking)askName(false);
+ $('constancia').className='wrap sec '+(valid(c)?'lista':ready?'puede':'falta');$('certForm').hidden=!!c;$('certOpen').hidden=!valid(c);$('certSkipped').replaceChildren(...(c?[]:skipped).map(i=>el('button',{type:'button',class:'enlace',onclick:()=>goStep(i)},'Ver el paso '+(i+1))));
+ canIssue=ready;if(!c&&!edited&&!asking)$('certName').value=ownName();if(!c&&!(asking&&ready))askName(false);
  const v=valid(c)?c:null;if(v||ready)nearCert=true;
- paper={preguntas:FINAL,nombre:v?v.full_name:ready?typed()||'Tu nombre':member.full||member.name||'Tu nombre',fecha:v?longDate(v.issued_at):ready?longDate(Date.now()):'Al terminar',examen:v?v.exam_percent:ready?p.last:'',codigo:v?.code||'Tu código',url:CERT_WEB+(v?'?c='+v.code:'')};
+ paper={preguntas:FINAL,nombre:v?v.full_name:(c?ownName():typed())||'Tu nombre',fecha:v?longDate(v.issued_at):ready?longDate(Date.now()):'Al terminar',examen:v?v.exam_percent:ready?p.last:'',codigo:v?.code||'Tu código',url:CERT_WEB+(v?'?c='+v.code:'')};
  $('certSheet').setAttribute('aria-label',`${v?'Tu constancia':'Vista previa de tu constancia'}, a nombre de ${paper.nombre}`);
- $('certText').textContent=valid(c)?`Emitida el ${longDate(c.issued_at)} a nombre de ${c.full_name}, con ${c.exam_percent}\u00a0% en el examen final. Cualquiera la comprueba con el código ${c.code}.`:c?'Tu constancia fue anulada. Si crees que es un error, escríbenos a veyrapilotintelligence@gmail.com.':ready?`Hiciste los siete pasos y pasaste el examen final con ${p.last}\u00a0%. Escribe tu nombre y queda lista.`:`Lleva tu nombre, la fecha y el resultado de tu examen final, con un código para que cualquiera compruebe que es tuya. La recibes cuando haces los siete pasos${done?': llevas '+done:''}.`+(skipped.length?' '+said(skipped):'');
+ $('certText').textContent=valid(c)?`Emitida el ${longDate(c.issued_at)} a nombre de ${c.full_name}, con ${c.exam_percent}\u00a0% en el examen final. Cualquiera la comprueba con el código ${c.code}.`:c?'Tu constancia fue anulada. Si crees que es un error, escríbenos a veyrapilotintelligence@gmail.com.':ready?`Hiciste los siete pasos y pasaste el examen final con ${p.last}\u00a0%. ${fullName(typed())?'Revisa':'Escribe'} tu nombre y queda lista.`:`Lleva tu nombre, la fecha y el resultado de tu examen final, con un código para que cualquiera compruebe que es tuya. La recibes cuando haces los siete pasos${done?': llevas '+done:''}.`+(skipped.length?' '+said(skipped):'');
  sheet();
 }
-$('certName').oninput=()=>{$('certStatus').textContent='';paper={...paper,nombre:typed()||'Tu nombre'};$('certSheet').setAttribute('aria-label','Vista previa de tu constancia, a nombre de '+paper.nombre);sheet();};
+$('certName').oninput=()=>{edited=true;askName(false);$('certStatus').textContent='';paper={...paper,nombre:typed()||'Tu nombre'};$('certSheet').setAttribute('aria-label','Vista previa de tu constancia, a nombre de '+paper.nombre);sheet();};
 $('certBack').onclick=()=>{askName(false);$('certName').focus();};$('certOpen').onclick=openCert;
 $('certForm').onsubmit=async e=>{
  e.preventDefault();const say=m=>{$('certStatus').textContent=m;},name=typed(),go=$('certGo'),id=userId;
- if(name.length<5||!/\S \S/.test(name)||/[0-9<>@#$%&*/\\(){}\[\]_=+|~^"!?;:,`]/.test(name)){askName(false);say('Escribe tu nombre y tu apellido, solo con letras.');$('certName').focus();return;}
- $('certName').value=name;if(!asking){say('');askName(true);return;}
+ if(!fullName(name)){askName(false);say('Escribe tu nombre y tu apellido, solo con letras.');$('certName').focus();return;}
+ $('certName').value=name;if(name!==ownName()||!read(nameKey()).texto)write(nameKey(),{texto:name,fecha:Date.now()});edited=false;
+ if(!canIssue){
+  say('Guardando…');$('certStatus').tabIndex=-1;$('certStatus').focus({preventScroll:true});askName(false);const kept=await sync()&&(!dirty()||await sync());if(userId!==id)return;
+  say(kept?'Guardado en tu cuenta.':'Quedó guardado en este equipo. Cuando vuelva la conexión, pasa a tu cuenta.');return;
+ }
+ if(!asking){say('');askName(true);return;}
  go.disabled=$('certBack').disabled=true;say('Generando tu constancia…');
  try{
   // Primero se guarda el avance: el servidor decide con lo que hay en la cuenta, no con lo que diga esta página.
@@ -277,7 +291,7 @@ function paint(){
   if(valid(c)){$('nextTitle').textContent='Tu constancia está lista';$('nextText').textContent='Para mantener el nivel, presenta un examen de 100 preguntas de vez en cuando y repasa el área que salga más baja.';main.textContent='Ver mi constancia';main.onclick=openCert;}
   else if(c){$('nextTitle').textContent='Mantén el nivel';$('nextText').textContent='Presenta un examen de 100 preguntas de vez en cuando y repasa el área que salga más baja.';main.textContent='Abrir el examen';main.onclick=test;skip.hidden=true;}
   else if(left.length){const i=left[0],go=action(i,p);$('nextTitle').textContent=`Para tu constancia falta hacer ${left.length>1?left.length+' pasos':'un paso'}`;$('nextText').textContent=said(left);main.textContent=`Hacer el paso ${i+1}: ${STEPS[i].title.toLocaleLowerCase('es')}`;main.onclick=go.run;}
-  else{$('nextTitle').textContent='Recibe tu constancia';$('nextText').textContent=`Pasaste el examen final con ${p.last}\u00a0%. Escribe tu nombre y queda lista, con un código para que cualquiera compruebe que es tuya.`;main.textContent='Generar mi constancia';main.onclick=()=>{$('constancia').scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'});$('certName').focus({preventScroll:true});};}
+  else{$('nextTitle').textContent='Recibe tu constancia';$('nextText').textContent=`Pasaste el examen final con ${p.last}\u00a0%. ${fullName(ownName())?'Revisa':'Escribe'} tu nombre y queda lista, con un código para que cualquiera compruebe que es tuya.`;main.textContent='Generar mi constancia';main.onclick=()=>{$('constancia').scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'});$('certName').focus({preventScroll:true});};}
  }else{
   const i=p.now,s=STEPS[i],go=action(i,p),ready=s.id==='examen'&&p.exams.at(-1)?.p>=GOAL*100,low=s.id==='examen'&&p.exams.length?[...p.exams.at(-1).areas].sort((a,b)=>a.a/a.n-b.a/b.n)[0]:null,c=low&&low.a/low.n<GOAL&&AREAS[low.name];
   $('lede').textContent=p.total?'Siete pasos, de conocer el avión a presentar el examen.'+(last?` La última vez abriste ${MODULES[last].title}, ${when(p.visits[last])}.`:''):'Esta es tu ruta para aprender el A320: siete pasos, de conocer el avión a presentar el examen. Al terminar recibes tu constancia.';
@@ -293,7 +307,7 @@ const loadCert=id=>Promise.resolve(db.from('veyra_certificates').select('code,fu
 async function loadMember(id){
  const ask=q=>Promise.resolve(q).then(r=>r?.error?null:r?.data??null,()=>null);
  const [profile,access,row,cert]=await Promise.all([ask(db.from('profiles').select('full_name,username').eq('id',id).maybeSingle()),ask(db.rpc('veyra_premium_my_access')),ask(db.from('veyra_premium_access').select('granted_at').eq('user_id',id).eq('package','a320').maybeSingle()),loadCert(id)]);
- return {id,name:firstName(profile),full:String(profile?.full_name||'').trim().replace(/\s+/g,' ').slice(0,80),cert,since:longDate(row?.granted_at),until:longDate(access?.expires_at)};
+ return {id,name:firstName(profile),full:neat(profile?.full_name),cert,since:longDate(row?.granted_at),until:longDate(access?.expires_at)};
 }
 
 /* ---- entrar y salir ---- */
@@ -313,7 +327,7 @@ async function checkAccess(){
  if(accessError){locked('No pudimos verificar tu acceso. Vuelve a intentar.');return false;}
  if(data!==true){locked('Tu cuenta todavía no tiene acceso activo a A320 Procedures & Operations.');showLogin(false);$('requestAccess').hidden=false;return false;}
  const fresh=member?.id!==user.id;
- if(fresh){if(!read(OWNER_KEY).id)write(OWNER_KEY,{id:user.id});saved=null;synced='';shown=null;const [found]=await Promise.all([loadMember(user.id),atMost(sync(),1800)]);if(userId!==user.id)return false;member=found;shown=null;justDone=null;$('pasos').replaceChildren();}
+ if(fresh){if(!read(OWNER_KEY).id)write(OWNER_KEY,{id:user.id});saved=null;synced='';shown=null;const [found]=await Promise.all([loadMember(user.id),atMost(sync(),1800)]);if(userId!==user.id)return false;member=found;shown=null;justDone=null;asking=edited=false;$('certStatus').textContent='';$('pasos').replaceChildren();}
  authorized=true;$('access').hidden=true;$('dashboard').hidden=false;$('requestAccess').hidden=true;if(fresh)paint();return true;
 }
 function visibility(show){$('password').type=show?'text':'password';const b=$('togglePassword');b.textContent=show?'Ocultar':'Mostrar';b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');b.setAttribute('aria-pressed',String(show));}
